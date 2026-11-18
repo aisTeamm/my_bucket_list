@@ -7,7 +7,7 @@ from app import rebalance, stock, weather
 from app.predictor import Predictor
 
 SEOUL = ZoneInfo("Asia/Seoul")
-app = FastAPI(title="따릉이 수요 예측")
+app = FastAPI(title="공공자전거 수요 예측·재배치")
 predictor = Predictor()
 
 

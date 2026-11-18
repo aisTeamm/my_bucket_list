@@ -118,7 +118,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="bar">
-        <h1>따릉이 수요 예측</h1>
+        <h1>공공자전거 수요 예측·재배치</h1>
         <div className="seg" role="group" aria-label="화면">
           {[['predict', '예측'], ['rebalance', '재배치']].map(([k, label]) => (
             <button key={k} type="button" aria-pressed={mode === k} onClick={() => { setNotice(''); setMode(k) }}>{label}</button>
