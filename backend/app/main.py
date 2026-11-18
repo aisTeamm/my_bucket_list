@@ -1,9 +1,9 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 
-from app import weather
+from app import rebalance, stock, weather
 from app.predictor import Predictor
 
 SEOUL = ZoneInfo("Asia/Seoul")
@@ -11,12 +11,32 @@ app = FastAPI(title="따릉이 수요 예측")
 predictor = Predictor()
 
 
+def _now() -> datetime:
+    return datetime.now(SEOUL).replace(tzinfo=None)
+
+
 def _hour(ts: datetime | None) -> datetime:
     if ts is None:
-        ts = datetime.now(SEOUL) + timedelta(hours=1)
+        return (_now() + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
     if ts.tzinfo is not None:
         ts = ts.astimezone(SEOUL).replace(tzinfo=None)
     return ts.replace(minute=0, second=0, microsecond=0)
+
+
+def weather_overrides(temp: float | None = Query(None, ge=-40, le=50, allow_inf_nan=False),
+                      rain: float | None = Query(None, ge=0, le=300, allow_inf_nan=False),
+                      wind: float | None = Query(None, ge=0, le=60, allow_inf_nan=False),
+                      humidity: float | None = Query(None, ge=0, le=100, allow_inf_nan=False)) -> dict:
+    return dict(temp=temp, rain=rain, wind=wind, humidity=humidity)
+
+
+def _weather(ts: datetime, overrides: dict) -> dict:
+    try:
+        return weather.resolve_weather(ts, overrides)
+    except weather.WeatherUnavailable:
+        raise HTTPException(503, "weather unavailable")
+    except weather.WeatherOutOfRange:
+        raise HTTPException(422, "no forecast for this time; give temp, rain, wind, humidity")
 
 
 @app.get("/api/stations")
@@ -25,16 +45,34 @@ def stations():
 
 
 @app.get("/api/predictions")
-def predictions(ts: datetime | None = None,
-                temp: float | None = Query(None, ge=-40, le=50, allow_inf_nan=False),
-                rain: float | None = Query(None, ge=0, le=300, allow_inf_nan=False),
-                wind: float | None = Query(None, ge=0, le=60, allow_inf_nan=False),
-                humidity: float | None = Query(None, ge=0, le=100, allow_inf_nan=False)):
+def predictions(ts: datetime | None = None, w: dict = Depends(weather_overrides)):
     ts = _hour(ts)
+    wx = _weather(ts, w)
+    return dict(ts=ts.isoformat(), weather=wx, predictions=predictor.predict(ts, wx))
+
+
+@app.get("/api/rebalance")
+def rebalance_plan(ts: datetime | None = None, w: dict = Depends(weather_overrides)):
+    now, ts = _now(), _hour(ts)
     try:
-        w = weather.resolve_weather(ts, dict(temp=temp, rain=rain, wind=wind, humidity=humidity))
-    except weather.WeatherUnavailable:
-        raise HTTPException(503, "weather unavailable")
-    except weather.WeatherOutOfRange:
-        raise HTTPException(422, "no forecast for this time; give temp, rain, wind, humidity")
-    return dict(ts=ts.isoformat(), weather=w, predictions=predictor.predict(ts, w))
+        live = stock.get_stock()
+    except stock.StockUnavailable:
+        raise HTTPException(503, "stock unavailable")
+    rent: dict[int, float] = {}
+    ret: dict[int, float] = {}
+    for hour, k in rebalance.hour_weights(now, ts):
+        for p in predictor.predict(hour, _weather(hour, w)):
+            rent[p["station_id"]] = rent.get(p["station_id"], 0.0) + k * p["rent"]
+            ret[p["station_id"]] = ret.get(p["station_id"], 0.0) + k * p["ret"]
+    rows = []
+    for s in predictor.stations():
+        sid, cur = s["station_id"], live.get(s["station_id"])
+        docks = (cur and cur["docks"]) or s["n_docks"]
+        expected = cur["bikes"] - rent[sid] + ret[sid] if cur else None
+        rows.append(dict(station_id=sid, lat=s["lat"], lon=s["lon"], docks=docks,
+                         bikes=cur["bikes"] if cur else None, rent=rent[sid], ret=ret[sid],
+                         expected=expected, status=rebalance.status(expected, docks)))
+    return dict(ts=ts.isoformat(), now=now.isoformat(timespec="seconds"), weather=_weather(ts, w),
+                stations=[{k: r[k] for k in ("station_id", "bikes", "docks", "rent", "ret", "expected", "status")}
+                          for r in rows],
+                moves=rebalance.plan_moves(rows))

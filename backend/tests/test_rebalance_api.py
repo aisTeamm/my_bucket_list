@@ -1,0 +1,41 @@
+from datetime import datetime
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import main, stock
+from app.main import app
+
+client = TestClient(app)
+W = dict(temp=15, rain=0, wind=2, humidity=60)
+NOW = datetime(2026, 5, 13, 7, 30)
+
+
+@pytest.fixture(autouse=True)
+def fixed_now(monkeypatch):
+    monkeypatch.setattr(main, "_now", lambda: NOW)
+    monkeypatch.setenv("SEOUL_API_KEY", "SECRETKEY")
+
+
+def test_rebalance_ok(monkeypatch):
+    # 102: 거치대 15에 0대 → 부족, 103: 거치대 14에 40대 → 과잉 (둘은 약 80m 거리)
+    monkeypatch.setattr(stock, "get_stock", lambda: {102: dict(bikes=0, docks=15), 103: dict(bikes=40, docks=14)})
+    r = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", **W))
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ts"] == "2026-05-13T08:00:00" and body["now"] == "2026-05-13T07:30:00"
+    by = {s["station_id"]: s for s in body["stations"]}
+    assert len(by) == 508
+    assert by[102]["status"] == "shortage" and by[103]["status"] == "surplus"
+    assert all(s["status"] == "unknown" and s["expected"] is None for k, s in by.items() if k not in (102, 103))
+    assert abs(by[103]["expected"] - (40 - by[103]["rent"] + by[103]["ret"])) < 1e-6
+    assert any(m["from_id"] == 103 and m["to_id"] == 102 for m in body["moves"])
+
+
+def test_stock_failure_is_503_without_key(monkeypatch):
+    def boom():
+        raise stock.StockUnavailable("stock unavailable")
+    monkeypatch.setattr(stock, "get_stock", boom)
+    r = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", **W))
+    assert r.status_code == 503 and r.json()["detail"] == "stock unavailable"
+    assert "SECRETKEY" not in r.text
