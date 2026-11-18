@@ -1,4 +1,4 @@
-"""서울 시간별 날씨. Open-Meteo 예보(키 불필요) → 실패하면 기상청 단기예보(KMA_API_KEY). 쿼리로 준 값이 우선.
+"""서울 시간별 날씨. 기상청 단기예보(KMA_API_KEY) → 실패하면 Open-Meteo(키 불필요). 쿼리로 준 값이 우선.
 
 기상청 키는 쿼리 문자열에 들어가므로 예외·로그에 URL이 남지 않게 한다.
 """
@@ -79,9 +79,9 @@ def kma() -> dict[datetime, dict]:
 def fetch_forecast() -> dict[datetime, dict]:
     if _cache["data"] is None or time.monotonic() - _cache["at"] > 3600:
         try:
-            data = open_meteo()
+            data = kma()  # 기본: 기상청 (공식 출처, 학교망에서 Open-Meteo가 자주 끊김)
         except Exception:
-            data = kma()  # 키가 없거나 실패하면 예외가 그대로 올라간다
+            data = open_meteo()  # 키가 없거나 기상청 실패 시. 이것도 실패하면 예외가 그대로 올라간다
         _cache.update(data=data, at=time.monotonic())
     return _cache["data"]
 

@@ -32,7 +32,7 @@ def test_kma_rows():
                                                                          source="kma")}
 
 
-def test_falls_back_to_kma(monkeypatch):
+def test_kma_with_partial_override(monkeypatch):
     def down():
         raise OSError("down")
     monkeypatch.setattr(weather, "open_meteo", down)
@@ -53,3 +53,20 @@ def test_both_down_no_key_leak(monkeypatch):
     with pytest.raises(weather.WeatherUnavailable) as e:
         weather.resolve_weather(datetime(2026, 11, 18, 18), {})
     assert e.value.__context__ is None and e.value.__cause__ is None and "KMASECRET" not in str(e.value)
+
+
+def test_kma_is_default(monkeypatch):
+    monkeypatch.setattr(weather, "kma", lambda: {datetime(2026, 11, 18, 18): dict(temp=7.0, rain=0.0, wind=2.0,
+                                                                                    humidity=50.0, source="kma")})
+    monkeypatch.setattr(weather, "open_meteo", lambda: {datetime(2026, 11, 18, 18): dict(
+        temp=1.0, rain=0.0, wind=1.0, humidity=1.0, source="open-meteo")})
+    assert weather.resolve_weather(datetime(2026, 11, 18, 18), {})["source"] == "kma"
+
+
+def test_open_meteo_when_kma_down(monkeypatch):
+    def down():
+        raise KeyError("KMA_API_KEY")
+    monkeypatch.setattr(weather, "kma", down)
+    monkeypatch.setattr(weather, "open_meteo", lambda: {datetime(2026, 11, 18, 18): dict(
+        temp=1.0, rain=0.0, wind=1.0, humidity=1.0, source="open-meteo")})
+    assert weather.resolve_weather(datetime(2026, 11, 18, 18), {})["source"] == "open-meteo"
