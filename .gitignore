@@ -1,0 +1,27 @@
+# 환경변수 / 비밀키
+.env
+.env.*
+!.env.example
+
+# 데이터셋
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node
+node_modules/
+dist/
+
+# superpowers 작업 폴더
+.superpowers/
