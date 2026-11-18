@@ -33,7 +33,10 @@ FEATSETS = {
     "E1": TIME + LAG,
     "E2": TIME + LAG + WEATHER,
     "E3": TIME + LAG + WEATHER + STATION + PROFILE,
-    "S1": TIME + WEATHER + STATION + PROFILE,  # 서비스용: 대여이력 lag 없이
+    # 서비스용: 대여이력 lag 없이. 서비스 시점에 대여소별 시간당 대여·반납 건수를 공개 데이터로 얻을 수 없어서다.
+    # 실시간 재고 API로는 순변화(반납 - 대여)만 근사할 수 있으므로, 운영용은 서울시설공단 내부 데이터로 E3를 써야 한다.
+    # 자세한 내용은 backend/app/predictor.py 상단 주석 참고.
+    "S1": TIME + WEATHER + STATION + PROFILE,
 }
 TARGETS = {"rent": "rent", "ret": "return"}  # target 열 -> 파일명
 
