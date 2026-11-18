@@ -37,7 +37,7 @@ function pinIcon(fill, rent) {
   return L.divIcon({
     className: 'pin',
     iconSize: [w, h], iconAnchor: [w / 2, h], popupAnchor: [0, -h + 4],
-    html: `<svg width="${w}" height="${h}" viewBox="0 0 24 32"><path d="M12 1C5.9 1 1 5.9 1 12c0 8.3 11 19 11 19s11-10.7 11-19C23 5.9 18.1 1 12 1z" fill="${fill}"/></svg>`,
+    html: `<svg width="${w}" height="${h}" viewBox="0 0 24 32"><path d="M12 1C5.9 1 1 5.9 1 12c0 8.3 11 19 11 19s11-10.7 11-19C23 5.9 18.1 1 12 1z" fill="${fill}" stroke="#000" stroke-width="1.2"/></svg>`,
   })
 }
 
