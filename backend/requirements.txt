@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+lightgbm>=4.7
+polars
+pyarrow
+numpy
+holidays
+httpx
+pytest
