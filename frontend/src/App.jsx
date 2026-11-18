@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
+import L from 'leaflet'
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
 
 const W_FIELDS = [
   ['temp', '기온(°C)'], ['rain', '강수(mm)'], ['wind', '풍속(m/s)'], ['humidity', '습도(%)'],
@@ -23,6 +24,17 @@ function color(net, scale) {
   return `rgb(${mix(r)},${mix(g)},${mix(b)})`
 }
 
+// 색 = 순유출, 크기 = 예측 대여량
+function pinIcon(fill, rent) {
+  const h = Math.round(24 + Math.min(Math.sqrt(rent) * 2.5, 18))
+  const w = Math.round(h * 0.75)
+  return L.divIcon({
+    className: 'pin',
+    iconSize: [w, h], iconAnchor: [w / 2, h], popupAnchor: [0, -h + 4],
+    html: `<svg width="${w}" height="${h}" viewBox="0 0 24 32"><path d="M12 1C5.9 1 1 5.9 1 12c0 8.3 11 19 11 19s11-10.7 11-19C23 5.9 18.1 1 12 1z" fill="${fill}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.2" fill="#fff"/></svg>`,
+  })
+}
+
 export default function App() {
   const hours = useMemo(() => nextHours(48), [])
   const [ts, setTs] = useState(fmtTs(hours[0]))
@@ -40,9 +52,11 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const q = new URLSearchParams({ ts, ...(manual && applied ? applied : {}) })
+    if (manual && !applied) { setLoading(false); return } // 직접 입력 모드: 적용을 누를 때까지 요청하지 않음
+    const q = new URLSearchParams({ ts, ...(manual ? applied : {}) })
+    const ac = new AbortController()
     setLoading(true)
-    fetch(`/api/predictions?${q}`)
+    fetch(`/api/predictions?${q}`, { signal: ac.signal })
       .then(async (r) => {
         if (r.ok) return r.json()
         if (r.status === 503 || r.status === 422) {
@@ -54,8 +68,12 @@ export default function App() {
         throw new Error(`요청 실패 (${r.status})`)
       })
       .then((d) => { setData(d); setError('') })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false))
+      .then(() => setLoading(false), (e) => {
+        if (e.name === 'AbortError') return // 더 새 요청이 진행 중
+        setError(e.message)
+        setLoading(false)
+      })
+    return () => ac.abort()
   }, [ts, manual, applied])
 
   const byId = useMemo(() => Object.fromEntries((data?.predictions ?? []).map((p) => [p.station_id, p])), [data])
@@ -111,14 +129,13 @@ export default function App() {
           {stations.map((s) => {
             const p = byId[s.station_id]
             return (
-              <CircleMarker key={s.station_id} center={[s.lat, s.lon]}
-                radius={p ? 4 + Math.sqrt(p.rent) * 1.6 : 4}
-                pathOptions={{ color: '#fff', weight: 1, fillColor: p ? color(p.net_out, scale) : '#aaa', fillOpacity: 0.9 }}>
+              <Marker key={s.station_id} position={[s.lat, s.lon]}
+                icon={pinIcon(p ? color(p.net_out, scale) : '#aaa', p?.rent ?? 0)}>
                 <Popup>
                   <b>{s.station_id}번</b> · {s.gu} · 거치대 {s.n_docks}<br />
                   {p ? <>예측 대여 {p.rent.toFixed(1)} · 반납 {p.ret.toFixed(1)}<br />순유출 <b>{p.net_out.toFixed(1)}</b>대</> : '예측 없음'}
                 </Popup>
-              </CircleMarker>
+              </Marker>
             )
           })}
         </MapContainer>
@@ -143,7 +160,7 @@ export default function App() {
             <span className="sw" style={{ background: color(-scale, scale) }} /> 유입(쌓임)
             <span className="sw" style={{ background: color(0, scale) }} /> 균형
             <span className="sw" style={{ background: color(scale, scale) }} /> 유출(부족 우려)
-            <p className="muted">원 크기 = 예측 대여량</p>
+            <p className="muted">핀 크기 = 예측 대여량</p>
           </div>
         </aside>
       </main>

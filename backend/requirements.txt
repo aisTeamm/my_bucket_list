@@ -1,9 +1,9 @@
 fastapi
 uvicorn[standard]
-lightgbm>=4.7
+lightgbm==4.7.0
 polars
 pyarrow
 numpy
-holidays
+holidays==0.109
 httpx
 pytest

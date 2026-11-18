@@ -10,6 +10,11 @@ client = TestClient(app)
 FC = {datetime(2026, 11, 18, 18): dict(temp=8.0, rain=0.0, wind=3.0, humidity=50.0)}
 
 
+@pytest.fixture(autouse=True)
+def fresh_cache(monkeypatch):
+    monkeypatch.setattr(weather, "_cache", {"at": 0.0, "data": None, "failed_at": None})
+
+
 @pytest.fixture
 def forecast(monkeypatch):
     calls = []
@@ -50,3 +55,23 @@ def test_fetch_failure_is_503(monkeypatch):
     monkeypatch.setattr(weather, "fetch_forecast", boom)
     r = client.get("/api/predictions", params=dict(ts="2026-11-18T18:00"))
     assert r.status_code == 503 and r.json()["detail"] == "weather unavailable"
+
+
+@pytest.mark.parametrize("bad", [dict(temp="nan"), dict(rain=-1), dict(humidity=900)])
+def test_bad_weather_is_422(bad):
+    q = dict(ts="2026-11-18T18:00", temp=8, rain=0, wind=3, humidity=50) | bad
+    assert client.get("/api/predictions", params=q).status_code == 422
+
+
+def test_fetch_failure_is_cached(monkeypatch):
+    calls = []
+
+    def boom(*a, **k):
+        calls.append(1)
+        raise OSError("down")
+    monkeypatch.setattr(weather.httpx, "get", boom)
+    monkeypatch.setattr(weather, "_cache", {"at": 0.0, "data": None, "failed_at": None})
+    for _ in range(2):
+        with pytest.raises(weather.WeatherUnavailable):
+            weather.resolve_weather(datetime(2026, 11, 18, 18), {})
+    assert calls == [1]
