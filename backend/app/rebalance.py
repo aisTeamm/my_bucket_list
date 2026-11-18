@@ -3,7 +3,7 @@ import math
 from datetime import datetime, timedelta
 
 SHORT_RATIO, SHORT_MIN = 0.2, 2  # 부족: expected < max(docks*0.2, 2)
-SURPLUS_RATIO = 1.0              # 과잉: expected > docks*1.0
+SURPLUS_RATIO = 1.5              # 과잉: expected > docks*1.5 (거치대보다 많은 건 흔해서 정말 넘치는 곳만)
 TARGET_RATIO = 0.5               # 부족 대여소를 이만큼 채운다
 MAX_KM = 3.0
 H = timedelta(hours=1)
@@ -38,7 +38,8 @@ def _km(a: dict, b: dict) -> float:
 
 def plan_moves(rows: list[dict], max_km: float = MAX_KM) -> list[dict]:
     """rows: station_id, lat, lon, docks, expected, rent, status. 우선순위 = 필요량 × 예측 대여량."""
-    give = {r["station_id"]: math.floor(r["expected"] - r["docks"] * SURPLUS_RATIO)
+    # 과잉 대여소는 거치대 수(100%)까지 빼 간다
+    give = {r["station_id"]: math.floor(r["expected"] - r["docks"])
             for r in rows if r["status"] == "surplus"}
     sources = [r for r in rows if give.get(r["station_id"], 0) >= 1]
     needs = [(math.ceil(r["docks"] * TARGET_RATIO - r["expected"]), r) for r in rows if r["status"] == "shortage"]

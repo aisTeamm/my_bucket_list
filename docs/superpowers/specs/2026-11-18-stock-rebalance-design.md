@@ -33,13 +33,13 @@
 - 거치대 `docks`는 실시간 값, 없거나 0이면 모델의 `n_docks`.
 - 판정 (상수 한 곳):
   - 부족: `expected < max(docks × 0.2, 2)`
-  - 과잉: `expected > docks × 1.0`
+  - 과잉: `expected > docks × 1.5` (실제로 거치대보다 많은 경우가 흔해 1.0에서 상향, 2026-11-18)
   - 정상: 그 외 / 실시간 재고 없음: `unknown`
 
 ## 5. 이동 추천
 
 - 목표 재고 `target = docks × 0.5`
-- 부족 대여소 필요량 `need = ceil(target − expected)`, 과잉 대여소 여유량 `give = floor(expected − docks)` (≥ 1인 것만)
+- 부족 대여소 필요량 `need = ceil(target − expected)`, 과잉 대여소 여유량 `give = floor(expected − docks)` (거치대 수까지 빼 감, ≥ 1인 것만)
 - 우선순위 `priority = need × Σrent` 내림차순으로 부족 대여소를 돈다.
 - 각 부족 대여소는 3km 이내 과잉 대여소를 가까운 순(하버사인)으로 보며 `min(need, 남은 give)`만큼 배정한다.
 - 출력 `moves`: `{from_id, to_id, bikes, distance_km, priority}` (우선순위 순)
