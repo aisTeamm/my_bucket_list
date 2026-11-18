@@ -72,3 +72,18 @@ def test_failure_cached_and_key_not_in_error(monkeypatch):
             stock.get_stock()
         assert "SECRETKEY" not in str(e.value) and e.value.__cause__ is None
     assert calls == [1]
+
+
+def test_httpx_does_not_log_urls():
+    import logging
+    # 누가 logging.basicConfig(level=INFO)를 해도 httpx는 키가 든 URL을 찍지 않아야 한다
+    assert logging.getLogger("httpx").level >= logging.WARNING
+
+
+def test_error_has_no_attached_httpx_exception(monkeypatch):
+    def boom(url, **k):
+        raise OSError(f"failed {url}")
+    monkeypatch.setattr(stock.httpx, "get", boom)
+    with pytest.raises(stock.StockUnavailable) as e:
+        stock.get_stock()
+    assert e.value.__context__ is None

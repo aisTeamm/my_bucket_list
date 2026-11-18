@@ -2,11 +2,14 @@
 
 인증키는 URL 경로에 들어가므로 예외·로그에 URL이 남지 않게 `from None`으로 끊는다.
 """
+import logging
 import os
 import re
 import time
 
 import httpx
+
+logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx는 INFO로 요청 URL(=키)을 찍는다
 
 URL = "http://openapi.seoul.go.kr:8088/{key}/json/bikeList/{start}/{end}/"  # 서울 API는 http만 제공
 PAGE = 1000
@@ -50,10 +53,13 @@ def get_stock() -> dict[int, dict]:
         raise StockUnavailable("recent failure")
     if _cache["data"] is not None and now - _cache["at"] < TTL:
         return _cache["data"]
+    data = None
     try:
         data = fetch_stock()
     except Exception:
+        pass  # 원래 예외(키가 든 URL 포함)를 새 예외에 붙이지 않으려고 except 밖에서 올린다
+    if data is None:
         _cache["failed_at"] = now
-        raise StockUnavailable("stock unavailable") from None
+        raise StockUnavailable("stock unavailable")
     _cache.update(at=now, data=data, failed_at=None)
     return data

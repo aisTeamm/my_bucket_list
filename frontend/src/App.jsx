@@ -50,6 +50,7 @@ export default function App() {
   const [form, setForm] = useState({ temp: 15, rain: 0, wind: 2, humidity: 60 })
   const [applied, setApplied] = useState(null) // 직접 입력 적용 값
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
   const [map, setMap] = useState(null)
 
@@ -68,8 +69,10 @@ export default function App() {
         if (r.ok) return r.json()
         const detail = (await r.json().catch(() => ({}))).detail
         if (detail === 'stock unavailable') {
+          // 예측 화면으로 돌아가며 다시 요청하므로 error가 아닌 notice에 남긴다 (사용자 조작 전까지 유지)
+          setNotice('실시간 재고를 가져오지 못해 예측 화면으로 돌아왔습니다. 잠시 후 다시 시도하세요.')
           setMode('predict')
-          throw new Error('실시간 재고를 가져오지 못해 예측 화면으로 돌아왔습니다. 잠시 후 다시 시도하세요.')
+          return null
         }
         if (r.status === 503 || r.status === 422) {
           setManual(true)
@@ -79,7 +82,7 @@ export default function App() {
         }
         throw new Error(`요청 실패 (${r.status})`)
       })
-      .then((d) => { setData(d); setError('') })
+      .then((d) => { if (d) { setData(d); setError('') } })
       .then(() => setLoading(false), (e) => {
         if (e.name === 'AbortError') return // 더 새 요청이 진행 중
         setError(e.message)
@@ -117,12 +120,12 @@ export default function App() {
         <h1>따릉이 수요 예측</h1>
         <div className="seg" role="group" aria-label="화면">
           {[['predict', '예측'], ['rebalance', '재배치']].map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</button>
+            <button key={k} type="button" aria-pressed={mode === k} onClick={() => { setNotice(''); setMode(k) }}>{label}</button>
           ))}
         </div>
         <label>
           {mode === 'predict' ? '예측 시각' : '기준 시각'}
-          <select value={ts} onChange={(e) => setTs(e.target.value)}>
+          <select value={ts} onChange={(e) => { setNotice(''); setTs(e.target.value) }}>
             {hours.map((d) => (
               <option key={d.getTime()} value={fmtTs(d)}>
                 {d.getMonth() + 1}/{d.getDate()}({DOW[d.getDay()]}) {pad(d.getHours())}:00–{pad((d.getHours() + 1) % 24)}:00
@@ -152,6 +155,7 @@ export default function App() {
           <button type="submit">적용</button>
         </form>
       )}
+      {notice && <div className="error" role="alert">{notice}</div>}
       {error && <div className="error" role="alert">{error}</div>}
 
       <main>
