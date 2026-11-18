@@ -29,6 +29,11 @@ li button { width: 100%; display: flex; justify-content: space-between; align-it
   cursor: pointer; text-align: left; }
 li button:hover, li button:focus-visible { background: #f3f4f6; }
 small { color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14px; padding: 6px 14px; border: 0; background: var(--panel); cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
+.counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 10px 0 4px; }
+.counts .sw { margin: 0 4px 0 0; vertical-align: -1px; }
 .legend { font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-left: 6px; }
 @media (max-width: 720px) {
