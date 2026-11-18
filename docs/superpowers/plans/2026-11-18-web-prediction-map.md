@@ -4,7 +4,7 @@
 
 **Goal:** 서비스 모델(S1)로 시각별 대여소 대여·반납 예측을 제공하는 FastAPI와 이를 지도에 그리는 React 앱.
 
-**Architecture:** FastAPI가 시작 시 모델·대여소 데이터를 메모리에 올리고, 요청마다 493행 feature를 만들어 한 번에 예측한다. 날씨는 Open-Meteo(1시간 캐시) 또는 쿼리 입력. 프론트는 Vite dev proxy로 `/api`를 호출한다.
+**Architecture:** FastAPI가 시작 시 모델·대여소 데이터를 메모리에 올리고, 요청마다 508행 feature를 만들어 한 번에 예측한다. 날씨는 Open-Meteo(1시간 캐시) 또는 쿼리 입력. 프론트는 Vite dev proxy로 `/api`를 호출한다.
 
 **Tech Stack:** Python 3.12+, FastAPI, LightGBM 4.x, polars, holidays, httpx, pytest / Vite, React, react-leaflet
 
@@ -24,7 +24,7 @@
 - 48시간 밖 시각 + 날씨 미입력 → 422, 네트워크 실패 → 503 (Task 2 테스트)
 - 날씨 일부만 입력 → 나머지는 예보로 채움 (Task 2 테스트)
 - `ts`에 분이 있음 (`18:30`) → 18:00으로 버림 (Task 2 테스트)
-- 프로필에 없는 대여소 → NaN 그대로 (LightGBM 결측 처리), 행은 빠지지 않음 (Task 1 테스트: 493행)
+- 프로필에 없는 대여소 → NaN 그대로 (LightGBM 결측 처리), 행은 빠지지 않음 (Task 1 테스트: 508행)
 
 ---
 
@@ -35,7 +35,7 @@
 **Interfaces:**
 - Produces: `Predictor()` (모델 경로 기본 = 레포 `models/`), `Predictor.stations() -> list[dict]` (`station_id, gu, lat, lon, n_docks`), `Predictor.predict(ts: datetime, weather: dict) -> list[dict]` (`station_id, rent, ret, net_out`), `calendar_features(ts: datetime) -> dict`
 
-- [ ] 테스트: `test_shape_and_nonneg` (493행, rent/ret >= 0), `test_rain_lowers_rent` (2026-05-13 08:00, rain 5 vs 0 합계 비교), `test_calendar` (2026-05-13 수 8시 → dow=2, is_offday=0; 2026-12-25 → is_holiday=1, is_offday=1; 2026-12-24(목) → before_holiday=1; 2026-12-28(월) → after_holiday=1)
+- [ ] 테스트: `test_shape_and_nonneg` (508행, rent/ret >= 0), `test_rain_lowers_rent` (2026-05-13 08:00, rain 5 vs 0 합계 비교), `test_calendar` (2026-05-13 수 8시 → dow=2, is_offday=0; 2026-12-25 → is_holiday=1, is_offday=1; 2026-12-24(목) → before_holiday=1; 2026-12-28(월) → after_holiday=1)
 - [ ] 실패 확인 → 구현 → `cd backend && pytest -q` 통과 → 커밋
 
 ### Task 2: weather + API
@@ -46,7 +46,7 @@
 - Consumes: Task 1 `Predictor`
 - Produces: `fetch_forecast() -> dict[datetime, dict]` (캐시 1시간), `resolve_weather(ts, overrides: dict) -> dict` (`temp, rain, wind, humidity, source`; 범위 밖 & 미입력 → `WeatherOutOfRange`, 네트워크 실패 → `WeatherUnavailable`), `GET /api/stations`, `GET /api/predictions`
 
-- [ ] 테스트 (TestClient, `fetch_forecast`를 monkeypatch): 4개 모두 입력 시 source=`manual`·호출 없음; 일부 입력 시 나머지는 예보; `ts=…18:30` → 응답 ts `…18:00:00`; 예보에 없는 시각 → 422; fetch 예외 → 503; `/api/stations` 493개
+- [ ] 테스트 (TestClient, `fetch_forecast`를 monkeypatch): 4개 모두 입력 시 source=`manual`·호출 없음; 일부 입력 시 나머지는 예보; `ts=…18:30` → 응답 ts `…18:00:00`; 예보에 없는 시각 → 422; fetch 예외 → 503; `/api/stations` 508개
 - [ ] 실패 확인 → 구현 → 통과 → 커밋
 
 ### Task 3: frontend
