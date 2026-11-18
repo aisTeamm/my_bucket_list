@@ -34,6 +34,11 @@ def test_parse_station_id():
     assert stock.parse_station_id("테스트 대여소") is None
 
 
+def test_station_name():
+    assert stock.station_name("102. 망원역 1번출구 앞") == "망원역 1번출구 앞"
+    assert stock.station_name(" 3787.역삼") == "역삼"
+
+
 def test_paging(monkeypatch):
     urls = []
     pages = [ok([row(i) for i in range(1, 1001)]), ok([row(2000, bikes=7)])]
@@ -44,7 +49,7 @@ def test_paging(monkeypatch):
     monkeypatch.setattr(stock.httpx, "get", fake_get)
     data = stock.fetch_stock()
     assert len(urls) == 2 and urls[1].endswith("/1001/2000/")
-    assert len(data) == 1001 and data[2000] == {"bikes": 7, "docks": 10}
+    assert len(data) == 1001 and data[2000] == {"bikes": 7, "docks": 10, "name": "어딘가"}
 
 
 def test_error_code_is_unavailable(monkeypatch):

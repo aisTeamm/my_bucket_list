@@ -27,6 +27,11 @@ def parse_station_id(name: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def station_name(name: str) -> str:
+    """'102. 망원역 1번출구 앞' → '망원역 1번출구 앞'"""
+    return _ID.sub("", name, count=1).strip()
+
+
 def fetch_stock() -> dict[int, dict]:
     key = os.environ.get("SEOUL_API_KEY", "").strip()
     if not key:
@@ -41,7 +46,8 @@ def fetch_stock() -> dict[int, dict]:
         for r in rows:
             sid = parse_station_id(r.get("stationName", ""))
             if sid is not None:
-                out[sid] = dict(bikes=int(r["parkingBikeTotCnt"]), docks=int(r["rackTotCnt"]))
+                out[sid] = dict(bikes=int(r["parkingBikeTotCnt"]), docks=int(r["rackTotCnt"]),
+                                name=station_name(r["stationName"]))
         if len(rows) < PAGE:
             return out
         start += PAGE

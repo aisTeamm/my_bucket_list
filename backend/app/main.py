@@ -69,10 +69,10 @@ def rebalance_plan(ts: datetime | None = None, w: dict = Depends(weather_overrid
         sid, cur = s["station_id"], live.get(s["station_id"])
         docks = (cur and cur["docks"]) or s["n_docks"]
         expected = cur["bikes"] - rent[sid] + ret[sid] if cur else None
-        rows.append(dict(station_id=sid, lat=s["lat"], lon=s["lon"], docks=docks,
+        rows.append(dict(station_id=sid, name=cur.get("name") if cur else None, lat=s["lat"], lon=s["lon"], docks=docks,
                          bikes=cur["bikes"] if cur else None, rent=rent[sid], ret=ret[sid],
                          expected=expected, status=rebalance.status(expected, docks)))
     return dict(ts=ts.isoformat(), now=now.isoformat(timespec="seconds"), weather=_weather(ts, w),
-                stations=[{k: r[k] for k in ("station_id", "bikes", "docks", "rent", "ret", "expected", "status")}
+                stations=[{k: r[k] for k in ("station_id", "name", "bikes", "docks", "rent", "ret", "expected", "status")}
                           for r in rows],
                 moves=rebalance.plan_moves(rows))

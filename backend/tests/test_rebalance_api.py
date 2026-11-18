@@ -19,13 +19,14 @@ def fixed_now(monkeypatch):
 
 def test_rebalance_ok(monkeypatch):
     # 102: 거치대 15에 0대 → 부족, 103: 거치대 14에 40대 → 과잉 (둘은 약 80m 거리)
-    monkeypatch.setattr(stock, "get_stock", lambda: {102: dict(bikes=0, docks=15), 103: dict(bikes=40, docks=14), 104: dict(bikes=5, docks=0)})
+    monkeypatch.setattr(stock, "get_stock", lambda: {102: dict(bikes=0, docks=15, name="망원역 1번출구 앞"), 103: dict(bikes=40, docks=14), 104: dict(bikes=5, docks=0)})
     r = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", **W))
     assert r.status_code == 200
     body = r.json()
     assert body["ts"] == "2026-05-13T08:00:00" and body["now"] == "2026-05-13T07:30:00"
     by = {s["station_id"]: s for s in body["stations"]}
     assert len(by) == 508
+    assert by[102]["name"] == "망원역 1번출구 앞" and by[103]["name"] is None
     assert by[102]["status"] == "shortage" and by[103]["status"] == "surplus"
     assert all(s["status"] == "unknown" and s["expected"] is None for k, s in by.items() if k not in (102, 103, 104))
     assert by[104]["docks"] == {s["station_id"]: s for s in main.predictor.stations()}[104]["n_docks"] > 0
