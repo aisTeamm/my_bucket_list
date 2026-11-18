@@ -9,6 +9,7 @@ const STATUS = {
   shortage: ['#d7301f', '부족'], surplus: ['#2166ac', '과잉'],
   normal: ['#9aa3ad', '정상'], unknown: ['#d4d8dd', '정보 없음'],
 }
+const SOURCE = { manual: '직접 입력', kma: '기상청 예보', 'open-meteo': 'Open-Meteo 예보' }
 const pad = (n) => String(n).padStart(2, '0')
 const fmtTs = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`
 const DOW = '일월화수목금토'
@@ -36,7 +37,7 @@ function pinIcon(fill, rent) {
   return L.divIcon({
     className: 'pin',
     iconSize: [w, h], iconAnchor: [w / 2, h], popupAnchor: [0, -h + 4],
-    html: `<svg width="${w}" height="${h}" viewBox="0 0 24 32"><path d="M12 1C5.9 1 1 5.9 1 12c0 8.3 11 19 11 19s11-10.7 11-19C23 5.9 18.1 1 12 1z" fill="${fill}"/><circle cx="12" cy="12" r="4.2" fill="#fff"/></svg>`,
+    html: `<svg width="${w}" height="${h}" viewBox="0 0 24 32"><path d="M12 1C5.9 1 1 5.9 1 12c0 8.3 11 19 11 19s11-10.7 11-19C23 5.9 18.1 1 12 1z" fill="${fill}"/></svg>`,
   })
 }
 
@@ -134,7 +135,7 @@ export default function App() {
           </select>
         </label>
         <span className="weather">
-          {w ? `${w.temp.toFixed(1)}°C · 강수 ${w.rain}mm · 바람 ${w.wind.toFixed(1)}m/s · 습도 ${Math.round(w.humidity)}% (${w.source === 'manual' ? '직접 입력' : '예보'})` : '날씨 —'}
+          {w ? `${w.temp.toFixed(1)}°C · 강수 ${w.rain}mm · 바람 ${w.wind.toFixed(1)}m/s · 습도 ${Math.round(w.humidity)}% (${SOURCE[w.source] ?? '예보'})` : '날씨 —'}
         </span>
         <label className="toggle">
           <input type="checkbox" checked={manual} onChange={(e) => { setManual(e.target.checked); if (!e.target.checked) setApplied(null) }} />
