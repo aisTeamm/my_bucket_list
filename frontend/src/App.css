@@ -34,6 +34,10 @@ small { color: var(--muted); }
 .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
 .counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 10px 0 4px; }
 .counts .sw { margin: 0 4px 0 0; vertical-align: -1px; }
+.search { width: 100%; font: inherit; font-size: 14px; padding: 7px 10px; margin: 8px 0 2px;
+  border: 1px solid var(--line); border-radius: 6px; }
+.user-item small { line-height: 1.6; }
+.chip { flex: none; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
 .legend { font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-left: 6px; }
 @media (max-width: 720px) {
