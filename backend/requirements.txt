@@ -6,4 +6,5 @@ pyarrow
 numpy
 holidays==0.109
 httpx
+ortools==9.15.6755
 pytest

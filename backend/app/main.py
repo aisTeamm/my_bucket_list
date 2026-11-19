@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 
-from app import rebalance, stock, weather
+from app import rebalance, routes as vrp, stock, weather
 from app.predictor import Predictor
 
 SEOUL = ZoneInfo("Asia/Seoul")
@@ -52,7 +52,8 @@ def predictions(ts: datetime | None = None, w: dict = Depends(weather_overrides)
 
 
 @app.get("/api/rebalance")
-def rebalance_plan(ts: datetime | None = None, w: dict = Depends(weather_overrides)):
+def rebalance_plan(ts: datetime | None = None, w: dict = Depends(weather_overrides), routes: bool = True,
+                   trucks: int = Query(vrp.TRUCKS, ge=1, le=5), capacity: int = Query(vrp.CAPACITY, ge=5, le=40)):
     now, ts = _now(), _hour(ts)
     try:
         live = stock.get_stock()
@@ -72,7 +73,10 @@ def rebalance_plan(ts: datetime | None = None, w: dict = Depends(weather_overrid
         rows.append(dict(station_id=sid, name=cur.get("name") if cur else None, lat=s["lat"], lon=s["lon"], docks=docks,
                          bikes=cur["bikes"] if cur else None, rent=rent[sid], ret=ret[sid],
                          expected=expected, status=rebalance.status(expected, docks)))
+    moves = rebalance.plan_moves(rows)
+    plan = (vrp.plan_routes(moves, {r["station_id"]: (r["lat"], r["lon"]) for r in rows}, trucks, capacity)
+            if routes else {"routes": [], "dropped": 0})
     return dict(ts=ts.isoformat(), now=now.isoformat(timespec="seconds"), weather=_weather(ts, w),
                 stations=[{k: r[k] for k in ("station_id", "name", "bikes", "docks", "rent", "ret", "expected", "status")}
                           for r in rows],
-                moves=rebalance.plan_moves(rows))
+                moves=moves, **plan)
