@@ -48,7 +48,7 @@ def test_rebalance_routes(monkeypatch):
     r = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", trucks=1, capacity=5, **W))
     body = r.json()
     (route,) = body["routes"]
-    assert body["dropped"] == 0
+    assert body["dropped"] == 0 and body["failed"] is False and body["capacity"] == 5
     assert {s["station_id"] for s in route["stops"]} == {102, 103}
     assert max(s["load"] for s in route["stops"]) <= 5
     moved = sum(m["bikes"] for m in body["moves"])

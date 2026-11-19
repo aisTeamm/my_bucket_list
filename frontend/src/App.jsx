@@ -311,8 +311,9 @@ export default function App() {
                 ))}
               </div>
               <p className="muted">
-                이동 {moves.length}건 · {moves.reduce((a, m) => a + m.bikes, 0)}대 · 트럭 1대당 최대 20대
-                {data.dropped > 0 && ` · 우선순위가 낮은 ${data.dropped}건은 경로에서 제외`}
+                이동 {moves.length}건 · {moves.reduce((a, m) => a + m.bikes, 0)}대 · 트럭 {data.trucks}대, 1대당 최대 {data.capacity}대
+                {data.failed ? ' · 경로를 계산하지 못했습니다'
+                  : data.dropped > 0 && ` · 우선순위가 낮은 ${data.dropped}건은 경로에서 제외`}
               </p>
               {routes.map((r) => {
                 const c = TRUCK[(r.truck - 1) % TRUCK.length]

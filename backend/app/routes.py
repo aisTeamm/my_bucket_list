@@ -7,7 +7,8 @@ import math
 
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 
-TRUCKS, CAPACITY, MAX_MOVES, SECONDS = 2, 20, 30, 1
+TRUCKS, CAPACITY, MAX_PAIRS, SECONDS = 2, 20, 30, 1
+SMALL = 10  # 싣기·내리기 쌍이 이 이하면 지역 최적에서 바로 멈춘다(시간 제한까지 기다리지 않음)
 
 
 def _m(a: tuple, b: tuple) -> int:
@@ -17,16 +18,21 @@ def _m(a: tuple, b: tuple) -> int:
 
 
 def plan_routes(moves: list[dict], coords: dict[int, tuple[float, float]], trucks: int = TRUCKS,
-                capacity: int = CAPACITY, max_moves: int = MAX_MOVES, seconds: int = SECONDS) -> dict:
-    """moves는 우선순위 순(from_id, to_id, bikes). 앞에서 max_moves건만 경로에 넣는다."""
-    ok = [m for m in moves if m["from_id"] in coords and m["to_id"] in coords]
-    use = ok[:max_moves]
-    dropped = len(moves) - len(use)
-    # 트럭보다 큰 이동은 나눠 싣는다
-    pairs = [(m["from_id"], m["to_id"], min(capacity, m["bikes"] - k))
-             for m in use for k in range(0, m["bikes"], capacity)]
+                capacity: int = CAPACITY, max_pairs: int = MAX_PAIRS, seconds: int = SECONDS) -> dict:
+    """moves는 우선순위 순(from_id, to_id, bikes). 트럭보다 큰 이동은 나눠 싣고,
+    나눈 싣기·내리기 쌍이 max_pairs를 넘지 않는 데까지 앞에서부터 경로에 넣는다."""
+    pairs, used = [], 0
+    for m in moves:
+        if m["from_id"] not in coords or m["to_id"] not in coords:
+            continue
+        chunk = [(m["from_id"], m["to_id"], min(capacity, m["bikes"] - k)) for k in range(0, m["bikes"], capacity)]
+        if len(pairs) + len(chunk) > max_pairs:
+            break
+        pairs += chunk
+        used += 1
+    dropped = len(moves) - used
     if not pairs:
-        return {"routes": [], "dropped": dropped}
+        return {"routes": [], "dropped": dropped, "failed": False}
 
     sid = [None] + [s for a, b, _ in pairs for s in (a, b)]  # 0 = 가상 창고, 이후 (싣기, 내리기) 쌍
     demand = [0] + [d for _, _, n in pairs for d in (n, -n)]
@@ -39,7 +45,7 @@ def plan_routes(moves: list[dict], coords: dict[int, tuple[float, float]], truck
     rt.SetArcCostEvaluatorOfAllVehicles(cost)
     rt.AddDimension(cost, 0, 10**8, True, "dist")
     dim = rt.GetDimensionOrDie("dist")
-    dim.SetGlobalSpanCostCoefficient(100)  # 한 트럭에 몰지 않고 가장 긴 경로를 줄인다
+    dim.SetGlobalSpanCostCoefficient(10)  # 한 트럭에 몰지 않되 전체 거리도 줄이도록 약하게
     load = rt.RegisterUnaryTransitCallback(lambda i: demand[mgr.IndexToNode(i)])
     rt.AddDimensionWithVehicleCapacity(load, 0, [capacity] * trucks, True, "load")
     for k in range(len(pairs)):
@@ -50,11 +56,12 @@ def plan_routes(moves: list[dict], coords: dict[int, tuple[float, float]], truck
 
     prm = pywrapcp.DefaultRoutingSearchParameters()
     prm.first_solution_strategy = routing_enums_pb2.FirstSolutionStrategy.PARALLEL_CHEAPEST_INSERTION
-    prm.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
+    if len(pairs) > SMALL:  # GLS는 시간 제한까지 계속 돌기 때문에 작은 문제에는 쓰지 않는다
+        prm.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
     prm.time_limit.seconds = seconds
     sol = rt.SolveWithParameters(prm)
     if sol is None:
-        return {"routes": [], "dropped": len(moves)}
+        return {"routes": [], "dropped": len(moves), "failed": True}
 
     routes = []
     for v in range(trucks):
@@ -70,4 +77,4 @@ def plan_routes(moves: list[dict], coords: dict[int, tuple[float, float]], truck
             prev, i = n, sol.Value(rt.NextVar(i))
         if stops:
             routes.append(dict(truck=len(routes) + 1, distance_km=round(meters / 1000, 2), stops=stops))
-    return {"routes": routes, "dropped": dropped}
+    return {"routes": routes, "dropped": dropped, "failed": False}

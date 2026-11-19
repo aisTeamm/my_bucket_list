@@ -75,8 +75,8 @@ def rebalance_plan(ts: datetime | None = None, w: dict = Depends(weather_overrid
                          expected=expected, status=rebalance.status(expected, docks)))
     moves = rebalance.plan_moves(rows)
     plan = (vrp.plan_routes(moves, {r["station_id"]: (r["lat"], r["lon"]) for r in rows}, trucks, capacity)
-            if routes else {"routes": [], "dropped": 0})
+            if routes else {"routes": [], "dropped": 0, "failed": False})
     return dict(ts=ts.isoformat(), now=now.isoformat(timespec="seconds"), weather=_weather(ts, w),
                 stations=[{k: r[k] for k in ("station_id", "name", "bikes", "docks", "rent", "ret", "expected", "status")}
                           for r in rows],
-                moves=moves, **plan)
+                moves=moves, trucks=trucks, capacity=capacity, **plan)

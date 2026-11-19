@@ -23,7 +23,7 @@ def replay(route, capacity):
 
 
 def test_empty():
-    assert plan_routes([], C) == {"routes": [], "dropped": 0}
+    assert plan_routes([], C) == {"routes": [], "dropped": 0, "failed": False}
 
 
 def test_all_moves_served_within_capacity():
@@ -50,7 +50,7 @@ def test_move_bigger_than_truck_is_split():
 
 def test_only_top_moves_are_routed():
     moves = [mv(1, 11, 1)] * 5
-    out = plan_routes(moves, C, max_moves=3)
+    out = plan_routes(moves, C, max_pairs=3)
     assert out["dropped"] == 2
     assert sum(s["bikes"] for r in out["routes"] for s in r["stops"] if s["action"] == "drop") == 3
 
@@ -59,3 +59,17 @@ def test_unknown_station_is_skipped():
     out = plan_routes([mv(1, 999, 3), mv(2, 12, 2)], C)
     assert out["dropped"] == 1
     assert {s["station_id"] for r in out["routes"] for s in r["stops"]} == {2, 12}
+
+
+def test_small_case_does_not_wait_for_time_limit():
+    import time
+    t = time.perf_counter()
+    plan_routes([mv(1, 11, 3)], C)
+    assert time.perf_counter() - t < 0.5
+
+
+def test_split_pairs_are_capped():
+    # 20대 이동 10건을 5대 트럭으로 나누면 40쌍 → 30쌍(7건, 28쌍)까지만
+    out = plan_routes([mv(1, 11, 20)] * 10, C, capacity=5, max_pairs=30)
+    assert out["dropped"] == 3
+    assert sum(s["bikes"] for r in out["routes"] for s in r["stops"] if s["action"] == "drop") == 7 * 20
