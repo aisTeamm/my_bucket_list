@@ -38,6 +38,18 @@ small { color: var(--muted); }
   border: 1px solid var(--line); border-radius: 6px; }
 .user-item small { line-height: 1.6; }
 .chip { flex: none; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+.stop { background: none; border: 0; }
+.stop span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid #fff; color: #fff; font: 700 12px/1 system-ui, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.truck { margin: 12px 0 4px; }
+.truck ol { margin: 0; }
+.truck-head { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 6px;
+  font: inherit; font-weight: 600; background: #f3f4f6; border: 0; border-radius: 6px; cursor: pointer; }
+.truck-head .sw { margin: 0 6px 0 0; vertical-align: -1px; }
+.num { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%;
+  color: #fff; font-size: 11px; }
+small.pickup { color: #2166ac; }
+small.drop { color: #d7301f; }
 .legend { font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-left: 6px; }
 @media (max-width: 720px) {

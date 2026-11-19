@@ -15,6 +15,7 @@ NOW = datetime(2026, 5, 13, 7, 30)
 def fixed_now(monkeypatch):
     monkeypatch.setattr(main, "_now", lambda: NOW)
     monkeypatch.setenv("SEOUL_API_KEY", "SECRETKEY")
+    monkeypatch.delenv("KAKAO_REST_KEY", raising=False)  # 테스트에서 카카오를 부르지 않게
 
 
 def test_rebalance_ok(monkeypatch):
@@ -41,3 +42,43 @@ def test_stock_failure_is_503_without_key(monkeypatch):
     r = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", **W))
     assert r.status_code == 503 and r.json()["detail"] == "stock unavailable"
     assert "SECRETKEY" not in r.text
+
+
+def test_rebalance_routes(monkeypatch):
+    monkeypatch.setattr(stock, "get_stock", lambda: {102: dict(bikes=0, docks=15), 103: dict(bikes=40, docks=14)})
+    r = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", trucks=1, capacity=5, **W))
+    body = r.json()
+    (route,) = body["routes"]
+    assert body["dropped"] == 0 and body["failed"] is False and body["capacity"] == 5
+    assert {s["station_id"] for s in route["stops"]} == {102, 103}
+    assert max(s["load"] for s in route["stops"]) <= 5
+    moved = sum(m["bikes"] for m in body["moves"])
+    assert sum(s["bikes"] for s in route["stops"] if s["action"] == "drop") == moved
+
+
+def test_rebalance_without_routes_and_bounds(monkeypatch):
+    monkeypatch.setattr(stock, "get_stock", lambda: {102: dict(bikes=0, docks=15), 103: dict(bikes=40, docks=14)})
+    r = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", routes="false", **W))
+    assert r.status_code == 200 and r.json()["routes"] == [] and r.json()["moves"]
+    for bad in (dict(trucks=0), dict(trucks=6), dict(capacity=4), dict(capacity=41)):
+        assert client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", **bad, **W)).status_code == 422
+
+
+def test_rebalance_road_path(monkeypatch):
+    monkeypatch.setattr(stock, "get_stock", lambda: {102: dict(bikes=0, docks=15), 103: dict(bikes=40, docks=14)})
+    seen = []
+
+    def fake(points):
+        seen.append(points)
+        return {"path": [list(p) for p in points], "distance_km": 9.87}
+    monkeypatch.setattr(main.road, "road_path", fake)
+    body = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", **W)).json()
+    assert body["routes"] and len(seen) == len(body["routes"])
+    for r in body["routes"]:
+        assert r["distance_km"] == 9.87 and len(r["path"]) == len(r["stops"])
+
+
+def test_rebalance_without_road_falls_back(monkeypatch):
+    monkeypatch.setattr(stock, "get_stock", lambda: {102: dict(bikes=0, docks=15), 103: dict(bikes=40, docks=14)})
+    body = client.get("/api/rebalance", params=dict(ts="2026-05-13T08:00", **W)).json()
+    assert body["routes"] and all(r["path"] is None for r in body["routes"])
