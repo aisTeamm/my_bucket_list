@@ -1,9 +1,10 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 
-from app import rebalance, routes as vrp, stock, weather
+from app import rebalance, road, routes as vrp, stock, weather
 from app.predictor import Predictor
 
 SEOUL = ZoneInfo("Asia/Seoul")
@@ -74,8 +75,14 @@ def rebalance_plan(ts: datetime | None = None, w: dict = Depends(weather_overrid
                          bikes=cur["bikes"] if cur else None, rent=rent[sid], ret=ret[sid],
                          expected=expected, status=rebalance.status(expected, docks)))
     moves = rebalance.plan_moves(rows)
-    plan = (vrp.plan_routes(moves, {r["station_id"]: (r["lat"], r["lon"]) for r in rows}, trucks, capacity)
-            if routes else {"routes": [], "dropped": 0, "failed": False})
+    coords = {r["station_id"]: (r["lat"], r["lon"]) for r in rows}
+    plan = vrp.plan_routes(moves, coords, trucks, capacity) if routes else {"routes": [], "dropped": 0, "failed": False}
+    with ThreadPoolExecutor(5) as ex:  # 트럭별 길찾기를 동시에
+        roads = list(ex.map(lambda r: road.road_path([coords[s["station_id"]] for s in r["stops"]]), plan["routes"]))
+    for r, rd in zip(plan["routes"], roads):
+        r["path"] = rd and rd["path"]  # None이면 화면에서 직선으로
+        if rd:
+            r["distance_km"] = rd["distance_km"]
     return dict(ts=ts.isoformat(), now=now.isoformat(timespec="seconds"), weather=_weather(ts, w),
                 stations=[{k: r[k] for k in ("station_id", "name", "bikes", "docks", "rent", "ret", "expected", "status")}
                           for r in rows],

@@ -163,7 +163,7 @@ export default function App() {
       .slice(0, 50)
   }, [isUser, data, query, pos, stById])
 
-  const pts = (r) => r.stops.map((s) => stById[s.station_id]).filter(Boolean).map((s) => [s.lat, s.lon])
+  const pts = (r) => r.path ?? r.stops.map((s) => stById[s.station_id]).filter(Boolean).map((s) => [s.lat, s.lon])
   const flyTo = (ll) => ll.length && map?.flyToBounds(ll, { padding: [60, 60], maxZoom: 17 })
   const stName = (id) => byId[id]?.name ?? `${id}번`
 
@@ -220,7 +220,7 @@ export default function App() {
         <MapContainer center={[37.545, 126.88]} zoom={12} className="map" ref={setMap}>
           <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           {routes.map((r) => (
-            <Polyline key={r.truck} positions={pts(r)} pathOptions={{ color: TRUCK[(r.truck - 1) % TRUCK.length], weight: 4, opacity: 0.85 }} />
+            <Polyline key={r.truck} positions={pts(r)} pathOptions={{ color: TRUCK[(r.truck - 1) % TRUCK.length], weight: 4, opacity: 0.85, dashArray: r.path ? null : '6 8' }} />
           ))}
           {stations.map((s) => {
             const p = byId[s.station_id]
@@ -321,7 +321,7 @@ export default function App() {
                   <section key={r.truck} className="truck">
                     <button type="button" className="truck-head" onClick={() => flyTo(pts(r))}>
                       <span><span className="sw" style={{ background: c }} />트럭 {r.truck}</span>
-                      <small>{r.stops.length}곳 · {r.distance_km}km</small>
+                      <small>{r.stops.length}곳 · {r.path ? '도로' : '직선'} {r.distance_km}km</small>
                     </button>
                     <ol>
                       {r.stops.map((s, i) => {
