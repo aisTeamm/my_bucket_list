@@ -26,6 +26,23 @@ function km([la1, lo1], [la2, lo2]) {
   return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 const fmtKm = (d) => (d < 1 ? `${Math.round(d * 100) * 10}m` : `${d.toFixed(1)}km`)
+const TRUCK = ['#7b3fbf', '#e07b00', '#0f8b8d', '#c2185b', '#5d4037']
+const ACTION = { pickup: '싣기', drop: '내리기' }
+// 같은 대여소에서 같은 동작이 이어지면(트럭보다 큰 이동을 나눠 실은 경우) 한 번으로 합쳐 보여준다
+function mergeStops(stops) {
+  return stops.reduce((out, s) => {
+    const last = out[out.length - 1]
+    if (last && last.station_id === s.station_id && last.action === s.action) out[out.length - 1] = { ...last, bikes: last.bikes + s.bikes, load: s.load }
+    else out.push(s)
+    return out
+  }, [])
+}
+function stopIcon(n, fill) {
+  return L.divIcon({
+    className: 'stop', iconSize: [22, 22], iconAnchor: [11, 11],
+    html: `<span style="background:${fill}">${n}</span>`,
+  })
+}
 const SOURCE = { manual: '직접 입력', kma: '기상청 예보', 'open-meteo': 'Open-Meteo 예보' }
 const pad = (n) => String(n).padStart(2, '0')
 const fmtTs = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`
@@ -86,7 +103,7 @@ export default function App() {
   useEffect(() => {
     const isUser = mode === 'user' // 이용자 화면: 다음 1시간 고정, 날씨는 예보만
     if (!isUser && manual && !applied) { setLoading(false); return } // 직접 입력 모드: 적용을 누를 때까지 요청하지 않음
-    const q = new URLSearchParams(isUser ? { ts: fmtTs(hours[0]) } : { ts, ...(manual ? applied : {}) })
+    const q = new URLSearchParams(isUser ? { ts: fmtTs(hours[0]), routes: false } : { ts, ...(manual ? applied : {}) })
     const ac = new AbortController()
     setLoading(true)
     setData(null)
@@ -134,6 +151,7 @@ export default function App() {
     return c
   }, [data, isReb])
   const moves = (isReb && data.moves) || []
+  const routes = useMemo(() => (isReb ? data.routes ?? [] : []).map((r) => ({ ...r, stops: mergeStops(r.stops) })), [data, isReb])
   const near = useMemo(() => {
     if (!isUser || !data?.stations) return []
     const q = query.trim()
@@ -145,10 +163,9 @@ export default function App() {
       .slice(0, 50)
   }, [isUser, data, query, pos, stById])
 
-  const flyToMove = (m) => {
-    const a = stById[m.from_id], b = stById[m.to_id]
-    if (a && b) map?.flyToBounds([[a.lat, a.lon], [b.lat, b.lon]], { padding: [80, 80], maxZoom: 16 })
-  }
+  const pts = (r) => r.stops.map((s) => stById[s.station_id]).filter(Boolean).map((s) => [s.lat, s.lon])
+  const flyTo = (ll) => ll.length && map?.flyToBounds(ll, { padding: [60, 60], maxZoom: 17 })
+  const stName = (id) => byId[id]?.name ?? `${id}번`
 
   const w = data?.weather
   const untilH = data?.ts ? (new Date(data.ts).getHours() + 1) % 24 : ''
@@ -202,13 +219,9 @@ export default function App() {
       <main>
         <MapContainer center={[37.545, 126.88]} zoom={12} className="map" ref={setMap}>
           <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          {moves.map((m, i) => {
-            const a = stById[m.from_id], b = stById[m.to_id]
-            return a && b && (
-              <Polyline key={i} positions={[[a.lat, a.lon], [b.lat, b.lon]]}
-                pathOptions={{ color: '#13804a', weight: 2 + Math.min(m.bikes, 10) / 2, opacity: 0.8, dashArray: '6 4' }} />
-            )
-          })}
+          {routes.map((r) => (
+            <Polyline key={r.truck} positions={pts(r)} pathOptions={{ color: TRUCK[(r.truck - 1) % TRUCK.length], weight: 4, opacity: 0.85 }} />
+          ))}
           {stations.map((s) => {
             const p = byId[s.station_id]
             const fill = !p ? '#aaa' : isUser ? AVAIL[avail(p)][0] : isReb ? STATUS[p.status][0] : color(p.net_out, scale)
@@ -236,6 +249,15 @@ export default function App() {
               </Marker>
             )
           })}
+          {routes.flatMap((r) => r.stops.map((s, i) => {
+            const st = stById[s.station_id]
+            return st && (
+              <Marker key={`${r.truck}-${i}`} position={[st.lat, st.lon]} zIndexOffset={1000}
+                icon={stopIcon(i + 1, TRUCK[(r.truck - 1) % TRUCK.length])}>
+                <Popup>트럭 {r.truck} · {i + 1}번째<br /><b>{stName(s.station_id)}</b><br />{s.bikes}대 {ACTION[s.action]} (적재 {s.load}대)</Popup>
+              </Marker>
+            )
+          }))}
           {isUser && pos && (
             <CircleMarker center={pos} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2b7bff', fillOpacity: 1 }}>
               <Popup>내 위치</Popup>
@@ -288,17 +310,34 @@ export default function App() {
                   <span key={k}><span className="sw" style={{ background: c }} />{label} {counts[k]}</span>
                 ))}
               </div>
-              <p className="muted">이동 {moves.length}건 · {moves.reduce((a, m) => a + m.bikes, 0)}대</p>
-              <ol>
-                {moves.map((m, i) => (
-                  <li key={i}>
-                    <button type="button" onClick={() => flyToMove(m)}>
-                      <span>{m.from_id} → {m.to_id}번 <small>{m.distance_km}km</small></span>
-                      <b>{m.bikes}대</b>
+              <p className="muted">
+                이동 {moves.length}건 · {moves.reduce((a, m) => a + m.bikes, 0)}대 · 트럭 1대당 최대 20대
+                {data.dropped > 0 && ` · 우선순위가 낮은 ${data.dropped}건은 경로에서 제외`}
+              </p>
+              {routes.map((r) => {
+                const c = TRUCK[(r.truck - 1) % TRUCK.length]
+                return (
+                  <section key={r.truck} className="truck">
+                    <button type="button" className="truck-head" onClick={() => flyTo(pts(r))}>
+                      <span><span className="sw" style={{ background: c }} />트럭 {r.truck}</span>
+                      <small>{r.stops.length}곳 · {r.distance_km}km</small>
                     </button>
-                  </li>
-                ))}
-              </ol>
+                    <ol>
+                      {r.stops.map((s, i) => {
+                        const st = stById[s.station_id]
+                        return (
+                          <li key={i}>
+                            <button type="button" onClick={() => st && map?.flyTo([st.lat, st.lon], 17)}>
+                              <span><b className="num" style={{ background: c }}>{i + 1}</b>{stName(s.station_id)}</span>
+                              <small className={s.action}>{s.bikes}대 {ACTION[s.action]}</small>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  </section>
+                )
+              })}
               {moves.length === 0 && <p className="muted">추천할 이동이 없습니다.</p>}
             </>
           ) : (
