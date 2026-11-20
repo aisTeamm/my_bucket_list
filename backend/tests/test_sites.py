@@ -62,3 +62,16 @@ def test_unique_stations_by_name_and_distance():
             ("신촌", 37.555, 126.937), ("신촌", 37.5598, 126.9426),  # 715m: 서로 다른 역
             ("합정", 37.549, 126.914), ("합정", 37.5492, 126.9142)]  # 환승역: 같은 역
     assert len(unique_stations(rows, within_m=500)) == 5
+
+
+def test_neighbor_demand_ignores_nan_station():
+    st = np.array([[37.5 + m / M_PER_DEG, 126.9] for m in (600, 1200)])
+    out = neighbor_demand(np.array([[37.5, 126.9]]), st, [math.nan, 99])
+    assert abs(out[0] - 99) < 1e-6
+
+
+def test_validate_skips_stations_without_neighbors():
+    from app.sites import validate_neighbor
+    # 0~2번은 서로 이웃, 3번은 10km 밖 외톨이: 외톨이는 평균으로 채워 넣지 않고 R²에서 뺀다
+    st = np.array([[37.5 + m / M_PER_DEG, 126.9] for m in (0, 800, 1600, 10000)])
+    assert validate_neighbor(st, [10, 30, 20, 1000]) == validate_neighbor(st[:3], [10, 30, 20])

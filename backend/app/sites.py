@@ -32,10 +32,12 @@ def fit(X, y, folds: int = 5) -> dict:
 def neighbor_demand(pts, st_pts, st_daily, lo: float = 500, hi: float = 1500) -> np.ndarray:
     """(lo, hi] 안 대여소의 log1p(하루 대여)를 1/d 가중 평균 → expm1. 범위 안에 없으면 0."""
     t = np.log1p(np.asarray(st_daily, dtype=float))
+    ok = ~np.isnan(t)  # 대여량이 없는 대여소는 이웃에서 뺀다
+    t = np.where(ok, t, 0)
     out = []
     for la, lo_ in pts:
         d = dist_m(la, lo_, st_pts[:, 0], st_pts[:, 1])
-        w = np.where((d > lo) & (d <= hi), 1 / np.maximum(d, 1), 0)
+        w = np.where(ok & (d > lo) & (d <= hi), 1 / np.maximum(d, 1), 0)
         out.append(float(np.expm1(w @ t / w.sum())) if w.sum() > 0 else 0.0)
     return np.array(out)
 
@@ -44,7 +46,8 @@ def validate_neighbor(st_pts, st_daily, lo: float = 500, hi: float = 1500) -> fl
     """각 대여소를 (lo, hi] 이웃만으로 예측한 R²(로그 단위). lo 안 대여소는 숨긴 셈이라 공백 칸과 조건이 같다."""
     t = np.log1p(np.asarray(st_daily, dtype=float))
     p = np.log1p(neighbor_demand(st_pts, st_pts, st_daily, lo, hi))
-    p = np.where(p > 0, p, t.mean())
+    m = (p > 0) & ~np.isnan(t)  # 이웃이 없는 대여소는 후보 칸처럼 0이 되므로 검증에서 뺀다
+    t, p = t[m], p[m]
     return float(1 - ((t - p) ** 2).sum() / ((t - t.mean()) ** 2).sum())
 
 

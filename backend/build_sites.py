@@ -146,7 +146,7 @@ def main():
     out = dict(built=date.today().isoformat(), radius_m=RADIUS, cell_m=CELL, min_bus=min_bus, pop_date=pop_date, source=SOURCE,
                model=model, cells=rows, new=sites.pick_top(rows, TOP, RADIUS), expand=expand)
     sites.RESOURCES.mkdir(exist_ok=True)
-    (sites.RESOURCES / "sites.json").write_text(json.dumps(out, ensure_ascii=False))
+    (sites.RESOURCES / "sites.json").write_text(json.dumps(out, ensure_ascii=False, allow_nan=False))
     print(f"격자 {len(cells)}칸, 후보 {len(rows)}칸(버스정류장 {min_bus}곳 이상), 주변 수요 R²={model['r2']:.3f} (n={model['n']}),",
           f"추가 데이터 회귀 R²(CV)={feat['r2_cv']:.3f}, 생활인구 {pop_date}")
 

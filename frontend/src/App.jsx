@@ -138,6 +138,7 @@ export default function App() {
       .then(async (r) => {
         if (r.ok) return r.json()
         const detail = (await r.json().catch(() => ({}))).detail
+        if (ac.signal.aborted) return null // 그사이 탭을 바꿨으면 이 응답으로 화면을 바꾸지 않는다
         if (isUser) throw new Error('대여소 정보를 불러오지 못했습니다. 잠시 후 다시 시도하세요.')
         if (detail === 'stock unavailable') {
           // 예측 화면으로 돌아가며 다시 요청하므로 error가 아닌 notice에 남긴다 (사용자 조작 전까지 유지)
@@ -208,7 +209,7 @@ export default function App() {
         <h1>공공자전거 수요 예측·재배치</h1>
         <div className="seg" role="group" aria-label="화면">
           {[['predict', '예측'], ['rebalance', '재배치'], ['user', '이용자'], ['sites', '입지 추천']].map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={mode === k} onClick={() => { setNotice(''); setMode(k) }}>{label}</button>
+            <button key={k} type="button" aria-pressed={mode === k} onClick={() => { setNotice(''); setError(''); setMode(k) }}>{label}</button>
           ))}
         </div>
         {!isUser && mode !== 'sites' && <>
@@ -250,7 +251,9 @@ export default function App() {
 
       <main>
         <MapContainer center={[37.545, 126.88]} zoom={12} className="map" ref={setMap}>
-          <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          {/* attribution은 바뀌어도 갱신되지 않아 key로 다시 만든다. 입지 추천은 행정동 경계 출처(CC BY 4.0) 표기 의무 */}
+          <TileLayer key={isSites ? 'sites' : 'base'} url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution={'&copy; OpenStreetMap contributors' + (isSites ? ' · 행정동 경계: 통계청 SGIS 가공 vuski/admdongkor (CC BY 4.0)' : '')} />
           {isSites && data.cells.map((c, i) => (
             <Rectangle key={i} bounds={cellBounds(c, data.cell_m)}
               pathOptions={{ weight: 0, fillOpacity: 0.55, fillColor: SITE_FILL[cellCut.filter((t) => c.score >= t).length] }}>
