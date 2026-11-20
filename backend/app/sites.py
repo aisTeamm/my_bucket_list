@@ -29,9 +29,23 @@ def fit(X, y, folds: int = 5) -> dict:
     return {"coef": dict(zip(("intercept", *FEATURES), map(float, beta))), "r2_cv": float(r2), "n": len(t)}
 
 
-def predict(model: dict, X) -> np.ndarray:
-    c = model["coef"]
-    return np.expm1(_design(X) @ np.array([c["intercept"], *(c[f] for f in FEATURES)]))
+def neighbor_demand(pts, st_pts, st_daily, lo: float = 500, hi: float = 1500) -> np.ndarray:
+    """(lo, hi] 안 대여소의 log1p(하루 대여)를 1/d 가중 평균 → expm1. 범위 안에 없으면 0."""
+    t = np.log1p(np.asarray(st_daily, dtype=float))
+    out = []
+    for la, lo_ in pts:
+        d = dist_m(la, lo_, st_pts[:, 0], st_pts[:, 1])
+        w = np.where((d > lo) & (d <= hi), 1 / np.maximum(d, 1), 0)
+        out.append(float(np.expm1(w @ t / w.sum())) if w.sum() > 0 else 0.0)
+    return np.array(out)
+
+
+def validate_neighbor(st_pts, st_daily, lo: float = 500, hi: float = 1500) -> float:
+    """각 대여소를 (lo, hi] 이웃만으로 예측한 R²(로그 단위). lo 안 대여소는 숨긴 셈이라 공백 칸과 조건이 같다."""
+    t = np.log1p(np.asarray(st_daily, dtype=float))
+    p = np.log1p(neighbor_demand(st_pts, st_pts, st_daily, lo, hi))
+    p = np.where(p > 0, p, t.mean())
+    return float(1 - ((t - p) ** 2).sum() / ((t - t.mean()) ** 2).sum())
 
 
 def pick_top(rows: list[dict], n: int = 10, min_m: float = 500) -> list[dict]:

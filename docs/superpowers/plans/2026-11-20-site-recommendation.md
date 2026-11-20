@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> 2026-11-20 변경: 예측 수요 = 주변 대여소 수요(스펙 §4.3). 회귀는 비교용 R²만.
+
 **Goal:** 증설 후보(기존 대여소)와 신규 후보(500m 공백 격자)를 점수로 추천하는 `/api/sites`와 "입지 추천" 탭.
 
 **Architecture:** 1회 실행 스크립트가 서울 API 3종 + 행정동 경계로 특성을 만들고 회귀로 가중치를 추정해 `backend/resources/sites.json`을 쓴다. 서버는 그 파일만 읽어 돌려주고, 프론트는 기존 지도 위에 격자와 번호 마커를 그린다.
@@ -51,12 +53,13 @@
 **Interfaces — Consumes:** Task 1. **Produces:**
 - `FEATURES = ("subway", "bus", "pop")`
 - `fit(X: np.ndarray[n,3], y: np.ndarray[n]) -> dict` → `{"coef": {"intercept", "subway", "bus", "pop"}, "r2_cv": float, "n": int}`; 입력은 `log1p` 전 원값, 내부에서 `log1p`. 5-겹 CV(고정 셔플 seed 0).
-- `predict(model: dict, X) -> np.ndarray` (회/일, `expm1`)
+- `neighbor_demand(pts, st_pts, st_daily, lo=500, hi=1500) -> np.ndarray` (회/일; (lo, hi] 대여소의 log1p 1/d 가중 평균 → expm1, 없으면 0)
+- `validate_neighbor(st_pts, st_daily, lo=500, hi=1500) -> float` R²(로그 단위, 각 대여소를 나머지로 예측)
 - `pick_top(rows: list[dict], n=10, min_m=500) -> list[dict]` score 내림차순, 서로 `min_m` 이상, `rank` 1부터 부여
 - `expand_scores(profile: list[dict], docks: dict[int,int]) -> list[dict]` 스펙 §5 (`am_out`, `pm_in`, `per_dock`, `score`), score 내림차순 전체
 - `load(path) -> dict | None`
 
-- [ ] 테스트: 계수 (1, 0.5, 0.3, 0.2)로 만든 무잡음 데이터 → 계수 복원(±1e-6), r2_cv > 0.99; `pick_top`이 붙어 있는 2칸 중 1칸만, 결과가 n 미만이어도 OK; `expand_scores`에서 NaN 비율·`n_docks` 0 → 해당 항 0, 음수 → 0, 최고 대여소가 1등.
+- [ ] 테스트: 계수 (1, 0.5, 0.3, 0.2)로 만든 무잡음 데이터 → 계수 복원(±1e-6), r2_cv > 0.99; `neighbor_demand`가 300m 대여소 무시·600/1200m 1/d 가중·범위 밖뿐이면 0; `pick_top`이 붙어 있는 2칸 중 1칸만, 결과가 n 미만이어도 OK; `expand_scores`에서 NaN 비율·`n_docks` 0 → 해당 항 0, 음수 → 0, 최고 대여소가 1등.
 - [ ] FAIL → 구현 → PASS → 커밋.
 
 ### Task 3: 데이터 빌드 스크립트 (`backend/build_sites.py`)

@@ -3,7 +3,8 @@ import math
 
 import numpy as np
 
-from app.sites import expand_scores, fit, load, pick_top, predict
+from app.geo import M_PER_DEG
+from app.sites import expand_scores, fit, load, neighbor_demand, pick_top
 
 
 def test_fit_recovers_coefficients():
@@ -14,7 +15,14 @@ def test_fit_recovers_coefficients():
     assert m["n"] == 200 and m["r2_cv"] > 0.99
     for k, v in dict(intercept=1, subway=0.5, bus=0.3, pop=0.2).items():
         assert abs(m["coef"][k] - v) < 1e-6
-    assert np.allclose(predict(m, X), y)
+
+
+def test_neighbor_demand():
+    st = np.array([[37.5 + m / M_PER_DEG, 126.9] for m in (300, 600, 1200)])
+    out = neighbor_demand(np.array([[37.5, 126.9], [37.6, 126.9]]), st, [1000, 9, 99])
+    w = np.array([1 / 600, 1 / 1200])
+    assert abs(out[0] - np.expm1(w @ np.log1p([9, 99]) / w.sum())) < 1e-6  # 300m 대여소는 무시
+    assert out[1] == 0  # 범위 안에 대여소 없음
 
 
 def test_pick_top_keeps_distance():
