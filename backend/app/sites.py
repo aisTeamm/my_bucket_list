@@ -48,6 +48,15 @@ def validate_neighbor(st_pts, st_daily, lo: float = 500, hi: float = 1500) -> fl
     return float(1 - ((t - p) ** 2).sum() / ((t - t.mean()) ** 2).sum())
 
 
+def unique_stations(rows, within_m: float = 500) -> np.ndarray:
+    """(이름, lat, lon) → 좌표 배열. 이름이 같고 within_m 안이면 환승역으로 보고 1곳만 남긴다."""
+    kept: list[tuple[str, float, float]] = []
+    for name, la, lo in rows:
+        if not any(n == name and dist_m(la, lo, a, b) <= within_m for n, a, b in kept):
+            kept.append((name, la, lo))
+    return np.array([(a, b) for _, a, b in kept])
+
+
 def pick_top(rows: list[dict], n: int = 10, min_m: float = 500) -> list[dict]:
     top = []
     for r in sorted(rows, key=lambda r: -r["score"]):

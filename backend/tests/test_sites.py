@@ -54,3 +54,11 @@ def test_load(tmp_path):
     p = tmp_path / "s.json"
     p.write_text(json.dumps({"new": []}))
     assert load(p) == {"new": []}
+
+
+def test_unique_stations_by_name_and_distance():
+    from app.sites import unique_stations
+    rows = [("양평", 37.49, 127.49), ("양평", 37.5256, 126.8861),  # 같은 이름, 53km 떨어진 다른 역
+            ("신촌", 37.555, 126.937), ("신촌", 37.5598, 126.9426),  # 715m: 서로 다른 역
+            ("합정", 37.549, 126.914), ("합정", 37.5492, 126.9142)]  # 환승역: 같은 역
+    assert len(unique_stations(rows, within_m=500)) == 5

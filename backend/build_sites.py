@@ -94,10 +94,8 @@ def main():
     pop, pop_date = population(dongs)
     density = {d["code"]: pop[d["code"]] / d["area"] for d in dongs}
 
-    subway = {}
-    for r in seoul("subwayStationMaster"):
-        subway.setdefault(r["BLDN_NM"], (float(r["LAT"]), float(r["LOT"])))  # 환승역은 이름 기준 1곳
-    subway = np.array(list(subway.values()))
+    subway = sites.unique_stations([(r["BLDN_NM"], float(r["LAT"]), float(r["LOT"]))
+                                    for r in seoul("subwayStationMaster")])  # 환승역은 1곳
     bus = np.array([(float(r["YCRD"]), float(r["XCRD"])) for r in seoul("busStopLocationXyInfo")
                     if r["YCRD"] and r["XCRD"]])
 
