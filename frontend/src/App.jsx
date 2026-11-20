@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import L from 'leaflet'
-import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
+import { CircleMarker, MapContainer, Marker, Polyline, Popup, Rectangle, TileLayer } from 'react-leaflet'
 
 const W_FIELDS = [
   ['temp', '기온(°C)'], ['rain', '강수(mm)'], ['wind', '풍속(m/s)'], ['humidity', '습도(%)'],
@@ -43,6 +43,16 @@ function stopIcon(n, fill) {
     html: `<span style="background:${fill}">${n}</span>`,
   })
 }
+// 입지 추천: 신규 후보 칸(250m) 색 4단계, 번호 마커 색
+const SITE_FILL = ['#c7e9c0', '#74c476', '#31a354', '#006d2c']
+const NEW_C = '#1b7f3b'
+const EXP_C = '#e07b00'
+const cellBounds = (c, m) => {
+  const dl = m / 2 / 111195
+  const dn = dl / Math.cos((c.lat * Math.PI) / 180)
+  return [[c.lat - dl, c.lon - dn], [c.lat + dl, c.lon + dn]]
+}
+const man = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}만` : Math.round(v).toLocaleString())
 const SOURCE = { manual: '직접 입력', kma: '기상청 예보', 'open-meteo': 'Open-Meteo 예보' }
 const pad = (n) => String(n).padStart(2, '0')
 const fmtTs = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`
@@ -77,7 +87,7 @@ function pinIcon(fill, rent) {
 
 export default function App() {
   const hours = useMemo(() => nextHours(48), [])
-  const [mode, setMode] = useState('predict') // predict | rebalance | user
+  const [mode, setMode] = useState('predict') // predict | rebalance | user | sites
   const [pos, setPos] = useState(null) // 이용자 위치 [lat, lon]
   const [query, setQuery] = useState('')
   const [ts, setTs] = useState(fmtTs(hours[0]))
@@ -101,6 +111,23 @@ export default function App() {
   }, [mode, pos])
 
   useEffect(() => {
+    if (mode !== 'sites') return
+    const ac = new AbortController()
+    setLoading(true)
+    setData(null)
+    fetch('/api/sites', { signal: ac.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 503
+        ? '입지 추천 데이터가 아직 없습니다. backend에서 build_sites.py를 실행하세요.' : `요청 실패 (${r.status})`))))
+      .then((d) => { setData(d); setError(''); setLoading(false) }, (e) => {
+        if (e.name === 'AbortError') return
+        setError(e.message)
+        setLoading(false)
+      })
+    return () => ac.abort()
+  }, [mode])
+
+  useEffect(() => {
+    if (mode === 'sites') return
     const isUser = mode === 'user' // 이용자 화면: 다음 1시간 고정, 날씨는 예보만
     if (!isUser && manual && !applied) { setLoading(false); return } // 직접 입력 모드: 적용을 누를 때까지 요청하지 않음
     const q = new URLSearchParams(isUser ? { ts: fmtTs(hours[0]), routes: false } : { ts, ...(manual ? applied : {}) })
@@ -137,6 +164,11 @@ export default function App() {
 
   const isReb = mode === 'rebalance' && data?.stations
   const isUser = mode === 'user'
+  const isSites = mode === 'sites' && data?.new
+  const cellCut = useMemo(() => {
+    const v = (isSites ? data.cells : []).map((c) => c.score).sort((a, b) => a - b)
+    return [0.25, 0.5, 0.75].map((q) => v[Math.floor(v.length * q)] ?? 0)
+  }, [data, isSites])
   const rows = data?.stations ?? data?.predictions ?? []
   const byId = useMemo(() => Object.fromEntries(rows.map((p) => [p.station_id, p])), [rows])
   const stById = useMemo(() => Object.fromEntries(stations.map((s) => [s.station_id, s])), [stations])
@@ -175,11 +207,11 @@ export default function App() {
       <header className="bar">
         <h1>공공자전거 수요 예측·재배치</h1>
         <div className="seg" role="group" aria-label="화면">
-          {[['predict', '예측'], ['rebalance', '재배치'], ['user', '이용자']].map(([k, label]) => (
+          {[['predict', '예측'], ['rebalance', '재배치'], ['user', '이용자'], ['sites', '입지 추천']].map(([k, label]) => (
             <button key={k} type="button" aria-pressed={mode === k} onClick={() => { setNotice(''); setMode(k) }}>{label}</button>
           ))}
         </div>
-        {!isUser && <>
+        {!isUser && mode !== 'sites' && <>
         <label>
           {mode === 'predict' ? '예측 시각' : '기준 시각'}
           <select value={ts} onChange={(e) => { setNotice(''); setTs(e.target.value) }}>
@@ -201,7 +233,7 @@ export default function App() {
         {loading && <span className="muted">불러오는 중…</span>}
       </header>
 
-      {manual && !isUser && (
+      {manual && !isUser && mode !== 'sites' && (
         <form className="bar sub" onSubmit={(e) => { e.preventDefault(); setApplied({ ...form }) }}>
           {W_FIELDS.map(([k, label]) => (
             <label key={k}>
@@ -219,6 +251,12 @@ export default function App() {
       <main>
         <MapContainer center={[37.545, 126.88]} zoom={12} className="map" ref={setMap}>
           <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          {isSites && data.cells.map((c, i) => (
+            <Rectangle key={i} bounds={cellBounds(c, data.cell_m)}
+              pathOptions={{ weight: 0, fillOpacity: 0.55, fillColor: SITE_FILL[cellCut.filter((t) => c.score >= t).length] }}>
+              <Popup>신규 후보 칸 · 점수 {c.score}<br />예상 대여 {c.demand}회/일 · 가장 가까운 대여소 {c.nearest_m}m</Popup>
+            </Rectangle>
+          ))}
           {routes.map((r) => (
             <Polyline key={r.truck} positions={pts(r)} pathOptions={{ color: TRUCK[(r.truck - 1) % TRUCK.length], weight: 4, opacity: 0.85, dashArray: r.path ? null : '6 8' }} />
           ))}
@@ -229,7 +267,7 @@ export default function App() {
               <Marker key={s.station_id} position={[s.lat, s.lon]} icon={pinIcon(fill, isUser ? 0 : p?.rent ?? 0)}>
                 <Popup>
                   <b>{(isUser && p?.name) || `${s.station_id}번`}</b> · {s.gu}<br />
-                  {!p ? '예측 없음' : isUser ? (
+                  {isSites ? `거치대 ${s.n_docks}` : !p ? '예측 없음' : isUser ? (
                     p.bikes == null ? '실시간 정보 없음' : (
                       <>
                         지금 {p.bikes}대 · {untilH}시 예상 약 {Math.max(0, Math.round(p.expected))}대<br />
@@ -258,6 +296,16 @@ export default function App() {
               </Marker>
             )
           }))}
+          {isSites && data.new.map((c) => (
+            <Marker key={`n${c.rank}`} position={[c.lat, c.lon]} zIndexOffset={1000} icon={stopIcon(c.rank, NEW_C)}>
+              <Popup><b>신규 후보 {c.rank}</b><br />예상 대여 {c.demand}회/일 · 가장 가까운 대여소 {c.nearest_m}m</Popup>
+            </Marker>
+          ))}
+          {isSites && data.expand.map((c) => (
+            <Marker key={`e${c.rank}`} position={[c.lat, c.lon]} zIndexOffset={1000} icon={stopIcon(c.rank, EXP_C)}>
+              <Popup><b>증설 후보 {c.rank}</b> · {c.station_id}번<br />출근 순유출 {c.am_out}대/일 · 퇴근 반납 과잉 {c.pm_in}대/일</Popup>
+            </Marker>
+          ))}
           {isUser && pos && (
             <CircleMarker center={pos} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#2b7bff', fillOpacity: 1 }}>
               <Popup>내 위치</Popup>
@@ -266,7 +314,41 @@ export default function App() {
         </MapContainer>
 
         <aside>
-          {isUser ? (
+          {isSites ? (
+            <>
+              <h2>입지 추천</h2>
+              <p className="muted">
+                예상 수요 = 500m~1.5km 주변 대여소 수요 (검증 R² {data.model.r2.toFixed(2)}, 지하철·버스·인구 회귀는 R² {data.model.features.r2_cv.toFixed(2)}로 근거로만 표시)
+              </p>
+              <h3><span className="sw" style={{ background: NEW_C }} />신규 후보</h3>
+              <p className="muted">반경 {data.radius_m}m 안에 대여소가 없고 버스정류장 {data.min_bus}곳 이상 · 점수 = 예상 수요 × 공백 거리</p>
+              <ol>
+                {data.new.map((c) => (
+                  <li key={c.rank}>
+                    <button type="button" onClick={() => map?.flyTo([c.lat, c.lon], 16)}>
+                      <span><b className="num" style={{ background: NEW_C }}>{c.rank}</b>예상 대여 {c.demand}회/일<br />
+                        <small>가장 가까운 대여소 {c.nearest_m}m · 지하철 {c.subway} · 버스 {c.bus}{c.pop != null && ` · 인구 ${man(c.pop)}명/km²`}</small>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <h3><span className="sw" style={{ background: EXP_C }} />증설 후보</h3>
+              <p className="muted">기존 대여소 · 출근 순유출, 퇴근 반납 과잉, 거치대당 대여 (실제 이용 이력)</p>
+              <ol>
+                {data.expand.map((c) => (
+                  <li key={c.rank}>
+                    <button type="button" onClick={() => map?.flyTo([c.lat, c.lon], 17)}>
+                      <span><b className="num" style={{ background: EXP_C }}>{c.rank}</b>{c.station_id}번 <small>{stById[c.station_id]?.gu}</small><br />
+                        <small>출근 순유출 {c.am_out} · 퇴근 반납 과잉 {c.pm_in} (대/일) · 거치대당 대여 {c.per_dock}</small>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <p className="muted source">출처: {data.source} · 생활인구 {data.pop_date}</p>
+            </>
+          ) : isUser ? (
             <>
               <h2>가까운 대여소</h2>
               <p className="muted">영등포·마포·강서구만 제공 · {pos ? '내 위치' : '지도 중심'} 기준</p>

@@ -57,3 +57,6 @@ small.drop { color: #d7301f; }
   .map { min-height: 60vh; }
   aside { order: 0; width: auto; border-right: 0; border-top: 1px solid var(--line); }
 }
+aside h3 { font-size: 14px; margin: 14px 0 2px; }
+aside h3 .sw { margin: 0 6px 0 0; vertical-align: -1px; }
+.source { font-size: 11px; margin-top: 14px; }
