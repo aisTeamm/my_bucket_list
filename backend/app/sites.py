@@ -1,0 +1,71 @@
+"""입지 추천 점수. 신규 후보는 회귀로 추정한 수요, 증설 후보는 실제 이용 이력으로 매긴다."""
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+from app.geo import dist_m
+
+FEATURES = ("subway", "bus", "pop")
+RESOURCES = Path(__file__).resolve().parent.parent / "resources"
+
+
+def _design(X):
+    X = np.log1p(np.asarray(X, dtype=float))
+    return np.column_stack([np.ones(len(X)), X])
+
+
+def fit(X, y, folds: int = 5) -> dict:
+    """log1p(y) ~ 1 + log1p(X) 최소제곱. r2_cv는 5-겹 교차검증 예측으로 계산(로그 단위)."""
+    A, t = _design(X), np.log1p(np.asarray(y, dtype=float))
+    beta = np.linalg.lstsq(A, t, rcond=None)[0]
+    pred = np.empty_like(t)
+    idx = np.random.default_rng(0).permutation(len(t))
+    for part in np.array_split(idx, folds):
+        train = np.setdiff1d(idx, part)
+        pred[part] = A[part] @ np.linalg.lstsq(A[train], t[train], rcond=None)[0]
+    r2 = 1 - ((t - pred) ** 2).sum() / ((t - t.mean()) ** 2).sum()
+    return {"coef": dict(zip(("intercept", *FEATURES), map(float, beta))), "r2_cv": float(r2), "n": len(t)}
+
+
+def predict(model: dict, X) -> np.ndarray:
+    c = model["coef"]
+    return np.expm1(_design(X) @ np.array([c["intercept"], *(c[f] for f in FEATURES)]))
+
+
+def pick_top(rows: list[dict], n: int = 10, min_m: float = 500) -> list[dict]:
+    top = []
+    for r in sorted(rows, key=lambda r: -r["score"]):
+        if all(dist_m(r["lat"], r["lon"], t["lat"], t["lon"]) >= min_m for t in top):
+            top.append({**r, "rank": len(top) + 1})
+            if len(top) == n:
+                break
+    return top
+
+
+def _z(v) -> float:
+    return 0.0 if v is None or math.isnan(v) else float(v)
+
+
+def expand_scores(profile: list[dict], docks: dict[int, int]) -> list[dict]:
+    """일 단위(시간 평균 × 24) 출근 순유출, 퇴근 반납 과잉, 거치대당 대여 → 각 최댓값으로 나눠 평균."""
+    rows = []
+    for p in profile:
+        rent, ret = 24 * _z(p["station_mean_rent"]), 24 * _z(p["station_mean_ret"])
+        d = docks.get(p["station_id"]) or 0
+        rows.append(dict(station_id=p["station_id"],
+                         am_out=round(max(0.0, rent * _z(p["rent_am_ratio"]) - ret * _z(p["ret_am_ratio"])), 1),
+                         pm_in=round(max(0.0, ret * _z(p["ret_pm_ratio"]) - rent * _z(p["rent_pm_ratio"])), 1),
+                         per_dock=round(rent / d, 2) if d > 0 else 0.0))
+    top = {k: max((r[k] for r in rows), default=0) or 1 for k in ("am_out", "pm_in", "per_dock")}
+    for r in rows:
+        r["score"] = round(sum(r[k] / top[k] for k in top) / 3, 3)
+    return sorted(rows, key=lambda r: -r["score"])
+
+
+def load(path) -> dict | None:
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
