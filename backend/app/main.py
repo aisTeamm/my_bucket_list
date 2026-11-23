@@ -4,12 +4,13 @@ from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 
-from app import rebalance, road, routes as vrp, stock, weather
+from app import rebalance, road, routes as vrp, sites, stock, weather
 from app.predictor import Predictor
 
 SEOUL = ZoneInfo("Asia/Seoul")
 app = FastAPI(title="공공자전거 수요 예측·재배치")
 predictor = Predictor()
+SITES = sites.load(sites.RESOURCES / "sites.json")  # build_sites.py 결과, 시작 시 1회
 
 
 def _now() -> datetime:
@@ -87,3 +88,10 @@ def rebalance_plan(ts: datetime | None = None, w: dict = Depends(weather_overrid
                 stations=[{k: r[k] for k in ("station_id", "name", "bikes", "docks", "rent", "ret", "expected", "status")}
                           for r in rows],
                 moves=moves, trucks=trucks, capacity=capacity, **plan)
+
+
+@app.get("/api/sites")
+def site_candidates():
+    if SITES is None:
+        raise HTTPException(503, "sites not built")
+    return SITES
