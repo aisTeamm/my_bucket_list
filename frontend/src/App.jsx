@@ -429,7 +429,7 @@ export default function App() {
           ) : (
             <>
               <h2>순유출 상위 10</h2>
-              <p className="muted">자전거가 가장 많이 빠져나갈 대여소 (대여 − 반납)</p>
+              <p className="muted">자전거가 가장 많이 빠져나갈 대여소<br />(대여 − 반납)</p>
               <ol>
                 {top.map((p) => {
                   const s = stById[p.station_id]

@@ -1,8 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 
 from app import rebalance, road, routes as vrp, sites, stock, weather
 from app.predictor import Predictor
@@ -95,3 +97,9 @@ def site_candidates():
     if SITES is None:
         raise HTTPException(503, "sites not built")
     return SITES
+
+
+# 배포: 빌드된 프론트(frontend/dist)를 같은 서버에서 서빙. API 라우트 뒤에 둬야 /api 가 가려지지 않는다.
+DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if DIST.is_dir():
+    app.mount("/", StaticFiles(directory=DIST, html=True), name="web")
