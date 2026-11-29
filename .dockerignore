@@ -1,0 +1,13 @@
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+frontend/dist
+data
+src
+reports
+docs
+.git
+.superpowers
