@@ -1,0 +1,424 @@
+﻿23:26:45 데이터 읽는 중
+23:26:48 학습 8,199,984행 / 검증 1,066,415행 / feature 44개
+23:26:50 B1_lag168 rent {'mae': 1.1565301418304443, 'rmse': 2.224226951599121, 'poisson_dev': 8.510632514953613}
+23:26:50 B2_mean7d rent {'mae': 1.0782573223114014, 'rmse': 2.043731689453125, 'poisson_dev': 1.7722560167312622}
+23:26:50 B1_lag168 ret {'mae': 1.1089165210723877, 'rmse': 2.1587369441986084, 'poisson_dev': 8.097304344177246}
+23:26:50 B2_mean7d ret {'mae': 1.0367804765701294, 'rmse': 2.020103931427002, 'poisson_dev': 1.7050533294677734}
+23:26:50 === E1 rent (poisson, feature 24개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.977726
+[200]	valid's l1: 0.906961
+[300]	valid's l1: 0.896886
+[400]	valid's l1: 0.893266
+[500]	valid's l1: 0.891331
+[600]	valid's l1: 0.890159
+[700]	valid's l1: 0.889328
+[800]	valid's l1: 0.888733
+[900]	valid's l1: 0.888229
+[1000]	valid's l1: 0.88782
+[1100]	valid's l1: 0.887596
+[1200]	valid's l1: 0.887452
+[1300]	valid's l1: 0.887139
+[1400]	valid's l1: 0.886909
+[1500]	valid's l1: 0.886707
+[1600]	valid's l1: 0.886571
+[1700]	valid's l1: 0.886441
+[1800]	valid's l1: 0.886365
+[1900]	valid's l1: 0.886323
+[2000]	valid's l1: 0.886272
+[2100]	valid's l1: 0.886127
+[2200]	valid's l1: 0.885996
+[2300]	valid's l1: 0.885885
+[2400]	valid's l1: 0.885804
+[2500]	valid's l1: 0.885726
+[2600]	valid's l1: 0.885736
+[2700]	valid's l1: 0.885672
+[2800]	valid's l1: 0.885619
+[2900]	valid's l1: 0.885589
+[3000]	valid's l1: 0.885486
+Did not meet early stopping. Best iteration is:
+[3000]	valid's l1: 0.885486
+Evaluated only: l1
+23:34:55 {'exp': 'E1', 'target': 'rent', 'model': 'lgbm_poisson', 'features': 'E1', 'best_iter': 3000, 'sec': 485, 'mae': 0.8854857728661356, 'rmse': 1.4684027839138918, 'poisson_dev': 1.0512183477510615}
+23:34:55 === E1 ret (poisson, feature 24개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.944905
+[200]	valid's l1: 0.875509
+[300]	valid's l1: 0.865619
+[400]	valid's l1: 0.8625
+[500]	valid's l1: 0.860864
+[600]	valid's l1: 0.859926
+[700]	valid's l1: 0.859074
+[800]	valid's l1: 0.85852
+[900]	valid's l1: 0.858091
+[1000]	valid's l1: 0.857801
+[1100]	valid's l1: 0.857638
+[1200]	valid's l1: 0.857408
+[1300]	valid's l1: 0.857276
+[1400]	valid's l1: 0.857121
+[1500]	valid's l1: 0.857074
+[1600]	valid's l1: 0.856919
+[1700]	valid's l1: 0.856889
+[1800]	valid's l1: 0.856843
+[1900]	valid's l1: 0.85688
+Early stopping, best iteration is:
+[1804]	valid's l1: 0.856836
+Evaluated only: l1
+23:40:39 {'exp': 'E1', 'target': 'ret', 'model': 'lgbm_poisson', 'features': 'E1', 'best_iter': 1804, 'sec': 343, 'mae': 0.8568355397035319, 'rmse': 1.4122704889879392, 'poisson_dev': 1.0139204854359003}
+23:40:39 === E2 rent (poisson, feature 29개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.974598
+[200]	valid's l1: 0.90252
+[300]	valid's l1: 0.892988
+[400]	valid's l1: 0.890021
+[500]	valid's l1: 0.88862
+[600]	valid's l1: 0.887666
+[700]	valid's l1: 0.886888
+[800]	valid's l1: 0.886299
+[900]	valid's l1: 0.885648
+[1000]	valid's l1: 0.885292
+[1100]	valid's l1: 0.884979
+[1200]	valid's l1: 0.884557
+[1300]	valid's l1: 0.884349
+[1400]	valid's l1: 0.884168
+[1500]	valid's l1: 0.884086
+[1600]	valid's l1: 0.883923
+[1700]	valid's l1: 0.883662
+[1800]	valid's l1: 0.883488
+[1900]	valid's l1: 0.883344
+[2000]	valid's l1: 0.883203
+[2100]	valid's l1: 0.883062
+[2200]	valid's l1: 0.882981
+[2300]	valid's l1: 0.882841
+[2400]	valid's l1: 0.882703
+[2500]	valid's l1: 0.882577
+[2600]	valid's l1: 0.882481
+[2700]	valid's l1: 0.882367
+[2800]	valid's l1: 0.882273
+[2900]	valid's l1: 0.882223
+[3000]	valid's l1: 0.882104
+Did not meet early stopping. Best iteration is:
+[2996]	valid's l1: 0.882102
+Evaluated only: l1
+23:49:29 {'exp': 'E2', 'target': 'rent', 'model': 'lgbm_poisson', 'features': 'E2', 'best_iter': 2996, 'sec': 530, 'mae': 0.8821017347053675, 'rmse': 1.4643331926681165, 'poisson_dev': 1.0380902937133452}
+23:49:29 === E2 ret (poisson, feature 29개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.942958
+[200]	valid's l1: 0.871778
+[300]	valid's l1: 0.862539
+[400]	valid's l1: 0.860037
+[500]	valid's l1: 0.858136
+[600]	valid's l1: 0.857145
+[700]	valid's l1: 0.856146
+[800]	valid's l1: 0.855597
+[900]	valid's l1: 0.855172
+[1000]	valid's l1: 0.854761
+[1100]	valid's l1: 0.854492
+[1200]	valid's l1: 0.85417
+[1300]	valid's l1: 0.854011
+[1400]	valid's l1: 0.853869
+[1500]	valid's l1: 0.853711
+[1600]	valid's l1: 0.853595
+[1700]	valid's l1: 0.853539
+[1800]	valid's l1: 0.853472
+[1900]	valid's l1: 0.853353
+[2000]	valid's l1: 0.853222
+[2100]	valid's l1: 0.853126
+[2200]	valid's l1: 0.852997
+[2300]	valid's l1: 0.85291
+[2400]	valid's l1: 0.852821
+[2500]	valid's l1: 0.852764
+[2600]	valid's l1: 0.852713
+[2700]	valid's l1: 0.852656
+[2800]	valid's l1: 0.852607
+[2900]	valid's l1: 0.852566
+[3000]	valid's l1: 0.852537
+Did not meet early stopping. Best iteration is:
+[2982]	valid's l1: 0.852523
+Evaluated only: l1
+23:58:05 {'exp': 'E2', 'target': 'ret', 'model': 'lgbm_poisson', 'features': 'E2', 'best_iter': 2982, 'sec': 516, 'mae': 0.8525227824215208, 'rmse': 1.4124858011386228, 'poisson_dev': 0.9995558450312758}
+23:58:05 === E3 rent (poisson, feature 44개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.971673
+[200]	valid's l1: 0.89668
+[300]	valid's l1: 0.883692
+[400]	valid's l1: 0.879238
+[500]	valid's l1: 0.876292
+[600]	valid's l1: 0.87447
+[700]	valid's l1: 0.872962
+[800]	valid's l1: 0.871993
+[900]	valid's l1: 0.871316
+[1000]	valid's l1: 0.870539
+[1100]	valid's l1: 0.870078
+[1200]	valid's l1: 0.869663
+[1300]	valid's l1: 0.869296
+[1400]	valid's l1: 0.869016
+[1500]	valid's l1: 0.868749
+[1600]	valid's l1: 0.8685
+[1700]	valid's l1: 0.868307
+[1800]	valid's l1: 0.868195
+[1900]	valid's l1: 0.868123
+[2000]	valid's l1: 0.86794
+[2100]	valid's l1: 0.867909
+[2200]	valid's l1: 0.867706
+[2300]	valid's l1: 0.86757
+[2400]	valid's l1: 0.867536
+[2500]	valid's l1: 0.867463
+[2600]	valid's l1: 0.867448
+Early stopping, best iteration is:
+[2538]	valid's l1: 0.867444
+Evaluated only: l1
+00:11:02 {'exp': 'E3', 'target': 'rent', 'model': 'lgbm_poisson', 'features': 'E3', 'best_iter': 2538, 'sec': 777, 'mae': 0.867443884313365, 'rmse': 1.427793605207033, 'poisson_dev': 1.0010656627571166}
+00:11:02 === E3 ret (poisson, feature 44개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.940212
+[200]	valid's l1: 0.867795
+[300]	valid's l1: 0.854855
+[400]	valid's l1: 0.850543
+[500]	valid's l1: 0.847877
+[600]	valid's l1: 0.846257
+[700]	valid's l1: 0.845116
+[800]	valid's l1: 0.844037
+[900]	valid's l1: 0.84323
+[1000]	valid's l1: 0.842773
+[1100]	valid's l1: 0.842308
+[1200]	valid's l1: 0.841854
+[1300]	valid's l1: 0.841585
+[1400]	valid's l1: 0.841249
+[1500]	valid's l1: 0.841101
+[1600]	valid's l1: 0.84085
+[1700]	valid's l1: 0.84075
+[1800]	valid's l1: 0.840695
+[1900]	valid's l1: 0.840598
+Early stopping, best iteration is:
+[1877]	valid's l1: 0.840553
+Evaluated only: l1
+00:21:25 {'exp': 'E3', 'target': 'ret', 'model': 'lgbm_poisson', 'features': 'E3', 'best_iter': 1877, 'sec': 623, 'mae': 0.8405529761273045, 'rmse': 1.3773043715003221, 'poisson_dev': 0.9649462366379481}
+00:21:25 === E4_tweedie rent (tweedie, feature 44개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.892684
+[200]	valid's l1: 0.878142
+[300]	valid's l1: 0.873691
+[400]	valid's l1: 0.87156
+[500]	valid's l1: 0.870067
+[600]	valid's l1: 0.869021
+[700]	valid's l1: 0.868235
+[800]	valid's l1: 0.867866
+[900]	valid's l1: 0.867677
+[1000]	valid's l1: 0.867282
+[1100]	valid's l1: 0.867119
+[1200]	valid's l1: 0.866945
+[1300]	valid's l1: 0.866833
+Early stopping, best iteration is:
+[1295]	valid's l1: 0.866823
+Evaluated only: l1
+00:28:23 {'exp': 'E4_tweedie', 'target': 'rent', 'model': 'lgbm_tweedie', 'features': 'E3', 'best_iter': 1295, 'sec': 418, 'mae': 0.8668228015654927, 'rmse': 1.4300986772585318, 'poisson_dev': 1.001934341561826}
+00:28:23 === E4_tweedie ret (tweedie, feature 44개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.863296
+[200]	valid's l1: 0.849956
+[300]	valid's l1: 0.846446
+[400]	valid's l1: 0.844533
+[500]	valid's l1: 0.84311
+[600]	valid's l1: 0.842143
+[700]	valid's l1: 0.841658
+[800]	valid's l1: 0.841255
+[900]	valid's l1: 0.841005
+[1000]	valid's l1: 0.840903
+Early stopping, best iteration is:
+[960]	valid's l1: 0.840873
+Evaluated only: l1
+00:33:55 {'exp': 'E4_tweedie', 'target': 'ret', 'model': 'lgbm_tweedie', 'features': 'E3', 'best_iter': 960, 'sec': 333, 'mae': 0.840872620596283, 'rmse': 1.384099383488806, 'poisson_dev': 0.9660867600882108}
+00:33:55 === E4_l2 rent (l2, feature 44개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.902238
+[200]	valid's l1: 0.886566
+[300]	valid's l1: 0.882554
+[400]	valid's l1: 0.879692
+[500]	valid's l1: 0.87844
+[600]	valid's l1: 0.877263
+[700]	valid's l1: 0.876613
+[800]	valid's l1: 0.875845
+[900]	valid's l1: 0.87559
+[1000]	valid's l1: 0.875322
+[1100]	valid's l1: 0.875167
+[1200]	valid's l1: 0.874994
+[1300]	valid's l1: 0.874838
+[1400]	valid's l1: 0.874686
+[1500]	valid's l1: 0.874566
+[1600]	valid's l1: 0.874453
+[1700]	valid's l1: 0.874339
+[1800]	valid's l1: 0.874211
+[1900]	valid's l1: 0.874244
+Early stopping, best iteration is:
+[1804]	valid's l1: 0.874185
+Evaluated only: l1
+00:39:50 {'exp': 'E4_l2', 'target': 'rent', 'model': 'lgbm_l2', 'features': 'E3', 'best_iter': 1804, 'sec': 354, 'mae': 0.8725156213040943, 'rmse': 1.4272191288443474, 'poisson_dev': 1.0366198126302746}
+00:39:50 === E4_l2 ret (l2, feature 44개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 0.871306
+[200]	valid's l1: 0.85636
+[300]	valid's l1: 0.852171
+[400]	valid's l1: 0.850107
+[500]	valid's l1: 0.84857
+[600]	valid's l1: 0.847779
+[700]	valid's l1: 0.847135
+[800]	valid's l1: 0.846505
+[900]	valid's l1: 0.845984
+[1000]	valid's l1: 0.84575
+[1100]	valid's l1: 0.845595
+[1200]	valid's l1: 0.845482
+[1300]	valid's l1: 0.845161
+[1400]	valid's l1: 0.845038
+[1500]	valid's l1: 0.845161
+Early stopping, best iteration is:
+[1406]	valid's l1: 0.845028
+Evaluated only: l1
+00:45:00 {'exp': 'E4_l2', 'target': 'ret', 'model': 'lgbm_l2', 'features': 'E3', 'best_iter': 1406, 'sec': 310, 'mae': 0.8439276228755428, 'rmse': 1.3674533240614843, 'poisson_dev': 0.9892124006842178}
+00:45:00 === S1 rent (poisson, feature 28개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 1.14111
+[200]	valid's l1: 1.03352
+[300]	valid's l1: 1.01302
+[400]	valid's l1: 1.00645
+[500]	valid's l1: 1.00335
+[600]	valid's l1: 1.00112
+[700]	valid's l1: 0.999848
+[800]	valid's l1: 0.998658
+[900]	valid's l1: 0.997635
+[1000]	valid's l1: 0.99649
+[1100]	valid's l1: 0.995585
+[1200]	valid's l1: 0.994722
+[1300]	valid's l1: 0.993859
+[1400]	valid's l1: 0.993198
+[1500]	valid's l1: 0.99281
+[1600]	valid's l1: 0.992235
+[1700]	valid's l1: 0.991891
+[1800]	valid's l1: 0.991427
+[1900]	valid's l1: 0.991021
+[2000]	valid's l1: 0.990649
+[2100]	valid's l1: 0.990357
+[2200]	valid's l1: 0.990023
+[2300]	valid's l1: 0.989694
+[2400]	valid's l1: 0.989383
+[2500]	valid's l1: 0.989244
+[2600]	valid's l1: 0.989008
+[2700]	valid's l1: 0.988798
+[2800]	valid's l1: 0.988465
+[2900]	valid's l1: 0.988209
+[3000]	valid's l1: 0.988043
+Did not meet early stopping. Best iteration is:
+[3000]	valid's l1: 0.988043
+Evaluated only: l1
+00:52:54 {'exp': 'S1', 'target': 'rent', 'model': 'lgbm_poisson', 'features': 'S1', 'best_iter': 3000, 'sec': 474, 'mae': 0.9880434463561297, 'rmse': 1.8091187638279713, 'poisson_dev': 1.177242273550748}
+00:52:54 === S1 ret (poisson, feature 28개) ===
+Training until validation scores don't improve for 100 rounds
+[100]	valid's l1: 1.1002
+[200]	valid's l1: 0.99097
+[300]	valid's l1: 0.97144
+[400]	valid's l1: 0.964398
+[500]	valid's l1: 0.962049
+[600]	valid's l1: 0.960577
+[700]	valid's l1: 0.959813
+[800]	valid's l1: 0.958982
+[900]	valid's l1: 0.958289
+[1000]	valid's l1: 0.957387
+[1100]	valid's l1: 0.956688
+[1200]	valid's l1: 0.955989
+[1300]	valid's l1: 0.955312
+[1400]	valid's l1: 0.954735
+[1500]	valid's l1: 0.954429
+[1600]	valid's l1: 0.954067
+[1700]	valid's l1: 0.953629
+[1800]	valid's l1: 0.953458
+[1900]	valid's l1: 0.953013
+[2000]	valid's l1: 0.952676
+[2100]	valid's l1: 0.952364
+[2200]	valid's l1: 0.951986
+[2300]	valid's l1: 0.951718
+[2400]	valid's l1: 0.95153
+[2500]	valid's l1: 0.951317
+[2600]	valid's l1: 0.951152
+[2700]	valid's l1: 0.950921
+[2800]	valid's l1: 0.950749
+[2900]	valid's l1: 0.950586
+[3000]	valid's l1: 0.950404
+Did not meet early stopping. Best iteration is:
+[3000]	valid's l1: 0.950404
+Evaluated only: l1
+01:00:50 {'exp': 'S1', 'target': 'ret', 'model': 'lgbm_poisson', 'features': 'S1', 'best_iter': 3000, 'sec': 476, 'mae': 0.9504038289897255, 'rmse': 1.795768752690487, 'poisson_dev': 1.1246886890254522}
+01:00:50 === E5_xgb rent ===
+[0]	valid-mae:2.20861
+[100]	valid-mae:0.97677
+[200]	valid-mae:0.89605
+[300]	valid-mae:0.88319
+[400]	valid-mae:0.87765
+[500]	valid-mae:0.87521
+[600]	valid-mae:0.87347
+[700]	valid-mae:0.87197
+[800]	valid-mae:0.87114
+[900]	valid-mae:0.87035
+[1000]	valid-mae:0.86981
+[1100]	valid-mae:0.86937
+[1200]	valid-mae:0.86896
+[1300]	valid-mae:0.86855
+[1400]	valid-mae:0.86838
+[1500]	valid-mae:0.86821
+[1600]	valid-mae:0.86798
+[1700]	valid-mae:0.86775
+[1800]	valid-mae:0.86757
+[1900]	valid-mae:0.86747
+[2000]	valid-mae:0.86732
+[2100]	valid-mae:0.86719
+[2200]	valid-mae:0.86711
+[2300]	valid-mae:0.86711
+[2329]	valid-mae:0.86708
+01:29:40 {'exp': 'E5_xgb', 'target': 'rent', 'model': 'xgb_poisson', 'features': 'E3', 'best_iter': 2230, 'sec': 1730, 'mae': 0.8670641779899597, 'rmse': 1.4246597290039062, 'poisson_dev': 1.000744104385376}
+01:29:40 === E5_rf rent (학습 2,000,000행 표본) ===
+01:33:04 {'exp': 'E5_rf', 'target': 'rent', 'model': 'random_forest', 'features': 'E3', 'best_iter': 100, 'sec': 204, 'mae': 0.9021791022484561, 'rmse': 1.5210199289591677, 'poisson_dev': 1.0646478510112747}
+01:33:04 === E5_xgb ret ===
+[0]	valid-mae:2.22717
+[100]	valid-mae:0.94558
+[200]	valid-mae:0.86573
+[300]	valid-mae:0.85271
+[400]	valid-mae:0.84856
+[500]	valid-mae:0.84640
+[600]	valid-mae:0.84494
+[700]	valid-mae:0.84370
+[800]	valid-mae:0.84281
+[900]	valid-mae:0.84198
+[1000]	valid-mae:0.84156
+[1100]	valid-mae:0.84121
+[1200]	valid-mae:0.84084
+[1300]	valid-mae:0.84057
+[1400]	valid-mae:0.84035
+[1500]	valid-mae:0.84013
+[1600]	valid-mae:0.83994
+[1700]	valid-mae:0.83979
+[1800]	valid-mae:0.83968
+[1900]	valid-mae:0.83968
+[1954]	valid-mae:0.83971
+01:58:41 {'exp': 'E5_xgb', 'target': 'ret', 'model': 'xgb_poisson', 'features': 'E3', 'best_iter': 1855, 'sec': 1537, 'mae': 0.8396440148353577, 'rmse': 1.371202826499939, 'poisson_dev': 0.9639189839363098}
+01:58:41 === E5_rf ret (학습 2,000,000행 표본) ===
+02:02:07 {'exp': 'E5_rf', 'target': 'ret', 'model': 'random_forest', 'features': 'E3', 'best_iter': 100, 'sec': 206, 'mae': 0.8699519230182298, 'rmse': 1.4526358420307546, 'poisson_dev': 1.02096077898595}
+02:02:07 검증 MAE 기준 최적 목적함수: tweedie (E4_tweedie)
+02:02:11 === 최종 main rent (tweedie, 1463라운드) ===
+python.exe : [LightGBM] [Fatal] Model file C:\Users\a8534\OneDrive\바탕 화면\따릉이_프로젝트\따릉이_프로젝트\models\rent_model.txt is not
+ available for writes
+At line:1 char:333
++ ... NG="utf-8"; & "C:\Users\a8534\.venvs\ddareungi\Scripts\python.exe" 06 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([LightGBM] [Fat...able for writes:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Traceback (most recent call last):
+  File "C:\Users\a8534\OneDrive\바탕 화면\따릉이_프로젝트\따릉이_프로젝트\src\06_train.py", line 275, in <module>
+    main()
+  File "C:\Users\a8534\OneDrive\바탕 화면\따릉이_프로젝트\따릉이_프로젝트\src\06_train.py", line 240, in main
+    m.save_model(str(MODELS / fname))
+  File "C:\Users\a8534\.venvs\ddareungi\Lib\site-packages\lightgbm\basic.py", line 4600, in save_model
+    _safe_call(
+  File "C:\Users\a8534\.venvs\ddareungi\Lib\site-packages\lightgbm\basic.py", line 297, in _safe_call
+    raise LightGBMError(_LIB.LGBM_GetLastError().decode("utf-8"))
+lightgbm.basic.LightGBMError: Model file C:\Users\a8534\OneDrive\바탕 화면\따릉이_프로젝트\따릉이_프로젝트\models\rent_model.txt is not a
+vailable for writes

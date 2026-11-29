@@ -1,0 +1,128 @@
+{
+  "created": "2026-11-18T02:42:25",
+  "lightgbm_version": "4.7.0",
+  "fit_period": [
+    "2024-01-08",
+    "2026-03-31 23:00:00"
+  ],
+  "test_period": [
+    "2026-04-01 00:00:00",
+    "2026-06-30 23:00:00"
+  ],
+  "profile_period_end": "2026-03-31 23:00:00",
+  "feature_sets": {
+    "E3": [
+      "hour",
+      "dow",
+      "month",
+      "is_weekend",
+      "is_holiday",
+      "is_offday",
+      "before_holiday",
+      "after_holiday",
+      "rent_lag1",
+      "rent_lag2",
+      "rent_lag3",
+      "rent_lag24",
+      "rent_lag168",
+      "rent_mean7d_samehour",
+      "rent_sum3h",
+      "rent_mean24h",
+      "return_lag1",
+      "return_lag2",
+      "return_lag3",
+      "return_lag24",
+      "return_lag168",
+      "return_mean7d_samehour",
+      "return_sum3h",
+      "return_mean24h",
+      "temp",
+      "rain",
+      "is_rain",
+      "wind",
+      "humidity",
+      "station_idx",
+      "lat",
+      "lon",
+      "n_docks",
+      "gu_code",
+      "station_mean_rent",
+      "station_mean_ret",
+      "rent_am_ratio",
+      "rent_pm_ratio",
+      "ret_am_ratio",
+      "ret_pm_ratio",
+      "offday_rent_ratio",
+      "age_10s_ratio",
+      "age_20s_ratio",
+      "age_30s_ratio"
+    ],
+    "S1": [
+      "hour",
+      "dow",
+      "month",
+      "is_weekend",
+      "is_holiday",
+      "is_offday",
+      "before_holiday",
+      "after_holiday",
+      "temp",
+      "rain",
+      "is_rain",
+      "wind",
+      "humidity",
+      "station_idx",
+      "lat",
+      "lon",
+      "n_docks",
+      "gu_code",
+      "station_mean_rent",
+      "station_mean_ret",
+      "rent_am_ratio",
+      "rent_pm_ratio",
+      "ret_am_ratio",
+      "ret_pm_ratio",
+      "offday_rent_ratio",
+      "age_10s_ratio",
+      "age_20s_ratio",
+      "age_30s_ratio"
+    ]
+  },
+  "categorical": [
+    "station_idx",
+    "gu_code"
+  ],
+  "gu_code": {
+    "영등포구": 0,
+    "마포구": 1,
+    "강서구": 2
+  },
+  "station_idx": "models/stations.parquet 의 station_id -> station_idx",
+  "models": {
+    "rent_model.txt": {
+      "target": "rent",
+      "objective": "tweedie",
+      "features": "E3",
+      "rounds": 1463
+    },
+    "return_model.txt": {
+      "target": "ret",
+      "objective": "tweedie",
+      "features": "E3",
+      "rounds": 1085
+    },
+    "service_rent_model.txt": {
+      "target": "rent",
+      "objective": "poisson",
+      "features": "S1",
+      "rounds": 3390
+    },
+    "service_return_model.txt": {
+      "target": "ret",
+      "objective": "poisson",
+      "features": "S1",
+      "rounds": 3390
+    }
+  },
+  "note": "feature 순서는 feature_sets 목록 순서 그대로. 예측 시점 T의 행은 [T, T+1) 구간을 예측."
+}
